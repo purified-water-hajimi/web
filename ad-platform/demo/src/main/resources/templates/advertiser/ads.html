@@ -6,10 +6,32 @@
 	</head>
 	<body>
 		<h1>我的广告</h1>
-		<p>
-			<strong th:text="${adName}"></strong>
-			·
-			<span th:text="${reviewStatus}"></span>
-		</p>
+		<form th:action="@{/advertiser/ads}" method="get">
+			<label for="status">审核状态</label>
+			<select id="status" name="status">
+				<option value="">全部</option>
+				<option
+					th:each="adStatus : ${adStatuses}"
+					th:value="${adStatus.name()}"
+					th:text="${adStatus.label()}"
+					th:selected="${adStatus == selectedStatus}"
+				></option>
+			</select>
+			<button type="submit">筛选</button>
+		</form>
+		<table>
+			<thead>
+				<tr>
+					<th>广告名称</th>
+					<th>审核状态</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr th:each="ad : ${ads}">
+					<td th:text="${ad.name()}"></td>
+					<td th:text="${ad.status().label()}"></td>
+				</tr>
+			</tbody>
+		</table>
 	</body>
 </html>
