@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "ads")
@@ -27,6 +28,12 @@ public class Ad {
     @Column(name = "rejection_reason", length = 255)
     private String rejectionReason;
 
+    @Column(name = "creative_url", length = 500)
+    private String creativeUrl;
+
+    @Column(name = "budget_amount", precision = 12, scale = 2)
+    private BigDecimal budgetAmount;
+
     protected Ad() {
     }
 
@@ -36,5 +43,13 @@ public class Ad {
 
     public String getStatus() {
         return status;
+    }
+
+    public Ad(long merchantId, String name, String creativeUrl, BigDecimal budgetAmount) {
+        this.merchantId = merchantId;
+        this.name = name;
+        this.creativeUrl = creativeUrl;
+        this.budgetAmount = budgetAmount;
+        this.status = "PENDING";
     }
 }
