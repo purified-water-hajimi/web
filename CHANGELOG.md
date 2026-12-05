@@ -1,0 +1,71 @@
+# 更新日志
+
+## 12.05
+
+- **搭建广告平台的 MySQL 开发环境。**
+
+  - **对应文件** `compose.yaml`、`.gitignore`、`ad-platform/demo/db/001_create_ads.sql` 和 `002_insert_demo_ads.sql`。
+  - **技术与设计** 用 Docker Compose 启动 MySQL 8.4，将容器的 `3306` 映射到本机 `127.0.0.1:3307`。数据保存在 Docker 命名卷里，数据库密码从被 Git 忽略的 `.env` 提供。两份 SQL 分别负责建表和导入演示数据。
+  - **验证与展示** 查到两个演示商家的四条广告。两家各有一条被拒广告，可以用来验证商家之间的查询范围。
+
+- **把广告列表接到 MySQL，保留审核状态筛选。**
+
+  - **对应文件** 广告平台的 `pom.xml`、`application.properties`、`Ad.java`、`AdRepository.java` 和 `AdvertiserAdService.java`。
+  - **技术与设计** Maven 加载 Spring Data JPA 和 MySQL 驱动。Hibernate 把 `ads` 表的记录映射为 `Ad` 对象，并在启动时检查表结构。Repository 按商家 ID 和审核状态查询，Service 把结果整理成页面需要的名称和状态。身份在此阶段使用固定的演示商家 ID。
+  - **验证与展示** 全量列表显示商家 A 的三条广告。打开 `/advertiser/ads?status=REJECTED` 只显示篮球广告。先后打开两个页面时，MySQL 的相关查询计数增加两次，可以证明筛选是在查询真实数据库。
+
+- **完成本地广告提交流程，新广告进入「待审核」。**
+
+  - **对应文件** `ad-platform/demo/db/003_add_ad_submission_fields.sql`、`Ad.java`、`AdvertiserAdController.java`、`AdvertiserAdService.java` 和 `ads.html`。
+  - **技术与设计** 用 SQL 给现有广告表增添素材地址和总预算，预算在 Java 中用 `BigDecimal`、在 MySQL 中用 `DECIMAL(12, 2)` 表示。浏览器用 `POST /advertiser/ads` 提交表单，Controller 接收参数，Service 检查后调用 Repository 保存，平台为新广告设置 `PENDING`。提交成功后返回列表，刷新时只重新查询。
+  - **验证与展示** 本地提交的 `Demo submission 01` 在 MySQL 中保存为 `PENDING`，预算为 `150.50`，待审核列表能查到该记录。
+
+- **修复素材地址错填时的提示，并增加提交前的图片检查。**
+
+  - **对应文件** `AdvertiserAdService.java`、`AdvertiserAdController.java`、`ads.html` 和 `src/main/resources/static/js/ad-submission.js`。
+  - **技术与设计** Java 用 URI 解析检查地址格式，校验失败时由 Controller 把中文原因和已填内容交回 Thymeleaf。JavaScript 在提交前让浏览器实际加载图片，可以发现格式正确但图片打不开的地址。
+  - **验证与展示** 在本地用 Chrome 测试了格式错误、图片返回 `404` 和链接指向普通网页。页面都显示了提示，也保留了已填内容。有效图片只发出一次 POST。Maven 的应用启动测试通过。
+
+- **在仓库根目录新增每日更新日志。**
+
+  - **对应文件** `CHANGELOG.md`。
+  - **记录方式** 结合 Git 提交、数据库查询和浏览器验收记录，按日期写明对应文件、技术实现及可在答辩时复现的结果。
+
+## 12.03
+
+- **梳理多站点的职责和精准投放验收场景。**
+
+  - **对应文件** `docs/requirements.md`。
+  - **架构设计** 电商站负责提供素材、预算和商品浏览事件。广告平台负责审核、分发和结算。新闻站和图文站提供广告位，并上报曝光和点击。项目要求各站独立建站、独立管理数据库，站点之间通过 HTTP 传递所需的数据。
+  - **验收标准** 用户 A 浏览运动鞋，用户 B 浏览衣服，再访问新闻站的同一个广告位。在两条广告均审核通过、预算充足且适合广告位的前提下，两人应分别看到运动鞋和衣服广告。
+
+- **定下广告审核、角色权限和数据归属规则。**
+
+  - **对应文件** `docs/requirements.md`。
+  - **架构设计** 划分系统管理员、广告投放商、广告位提供者三种角色。管理员负责审核与会员管理，商家查看自己的广告，媒体查看所属广告位的数据和账单。广告被拒后，商家能看到原因并修改素材，重新提交后回到「待审核」。
+  - **验收标准** 商家审核自己的广告，或媒体查询其他媒体的账单时，平台应返回 `403`。商家 A 筛选被拒广告时，只应看到商家 A 的记录。
+
+- **定下兴趣更新、通用广告和曝光结算规则。**
+
+  - **对应文件** `docs/requirements.md`。
+  - **业务设计** 管理员可以设置兴趣档案，后续以最新浏览的商品类目为准。没有兴趣档案的用户进入媒体站时，从满足广告位条件的通用广告中随机选择。同一个 `eventId` 重复上报时，账单只记录一次。
+  - **验收标准** `demo-a` 的兴趣最初是运动鞋，后来浏览衣服时，同等投放条件下优先看到衣服广告。对同一笔曝光重复上报，费用记录仍然只有一条。
+
+- **建立 Spring Boot 广告平台并调通本地运行。**
+
+  - **对应文件** `ad-platform/demo/pom.xml`、`DemoApplication.java` 和 `application.properties`。
+  - **技术与设计** 用 Maven 管理 Java 项目依赖，由 `DemoApplication` 启动应用。在 `application.properties` 中将 Web 端口配置为 `8081`，避开本机已占用的 `8080`。
+  - **验证与展示** 在 PowerShell 中运行 `mvn spring-boot:run`，从启动日志确认 Spring Boot 已运行，再通过 `8081` 打开广告列表。
+
+- **做出广告列表初版和审核状态筛选。**
+
+  - **对应文件** `AdvertiserAdController.java`、`AdvertiserAdService.java` 和 `ads.html`。
+  - **技术与设计** 按 Spring MVC 分工。Controller 接收 `GET /advertiser/ads` 和可选的 `status` 参数，Service 查询并筛选当时的内存演示数据，Thymeleaf 模板展示名称和中文状态。
+  - **验证与展示** 全部列表显示运动鞋、衣服和篮球三条广告。打开 `?status=REJECTED` 时只显示篮球广告，下拉框保留选中的状态。该页面在 12.05 接入了 MySQL。
+
+## 12.02
+
+- **初始化项目仓库。**
+
+  - **对应文件** `README.md`。
+  - **版本管理** 用 Git 提交项目入口，为后续记录需求、代码和更新日志建立版本历史。
