@@ -1,0 +1,17 @@
+name: course-ad-ecosystem
+
+services:
+    ad-platform-db:
+        image: mysql:8.4
+        environment:
+            MYSQL_ROOT_PASSWORD: "${AD_DB_ROOT_PASSWORD:?Set AD_DB_ROOT_PASSWORD in .env}"
+            MYSQL_DATABASE: course_ad_platform
+            MYSQL_USER: ad_platform
+            MYSQL_PASSWORD: "${AD_DB_PASSWORD:?Set AD_DB_PASSWORD in .env}"
+        ports:
+            - "127.0.0.1:3307:3306"
+        volumes:
+            - ad-platform-data:/var/lib/mysql
+
+volumes:
+    ad-platform-data:
