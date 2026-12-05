@@ -3,22 +3,31 @@ package com.example.adplatform.service;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import com.example.adplatform.persistence.Ad;
+import com.example.adplatform.persistence.AdRepository;
 
 @Service
 public class AdvertiserAdService {
 
-    public List<AdRow> findMyAds(AdStatus status) {
-        List<AdRow> ads = List.of(
-                new AdRow("运动鞋广告", AdStatus.PENDING),
-                new AdRow("衣服广告", AdStatus.APPROVED),
-                new AdRow("篮球广告", AdStatus.REJECTED));
+    private static final long DEMO_MERCHANT_ID = 1L;
 
+    private final AdRepository adRepository;
+
+    public AdvertiserAdService(AdRepository adRepository) {
+        this.adRepository = adRepository;
+    }
+
+    public List<AdRow> findMyAds(AdStatus status) {
+        List<Ad> ads;
         if (status == null) {
-            return ads;
+            ads = adRepository.findAllByMerchantIdOrderByIdAsc(DEMO_MERCHANT_ID);
+        } else {
+            ads = adRepository.findAllByMerchantIdAndStatusOrderByIdAsc(
+                    DEMO_MERCHANT_ID, status.name());
         }
 
         return ads.stream()
-                .filter(ad -> ad.status() == status)
+                .map(ad -> new AdRow(ad.getName(), AdStatus.valueOf(ad.getStatus())))
                 .toList();
     }
 
