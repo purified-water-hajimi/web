@@ -1,10 +1,13 @@
 package com.example.adplatform.service;
 
+import java.math.BigDecimal;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.List;
 
-import org.springframework.stereotype.Service;
 import com.example.adplatform.persistence.Ad;
 import com.example.adplatform.persistence.AdRepository;
+import org.springframework.stereotype.Service;
 
 @Service
 public class AdvertiserAdService {
@@ -47,6 +50,40 @@ public class AdvertiserAdService {
 
         public String label() {
             return label;
+        }
+    }
+
+    public void submitAd(String name, String creativeUrl, BigDecimal budgetAmount) {
+        String cleanName = name.strip();
+        String cleanUrl = creativeUrl.strip();
+
+        if (cleanName.isEmpty() || cleanName.length() > 120) {
+            throw new IllegalArgumentException("广告名称应为 1 到 120 个字符");
+        }
+        if (cleanUrl.length() > 500) {
+            throw new IllegalArgumentException("素材地址最多 500 个字符");
+        }
+
+        if (!isHttpUrl(cleanUrl)) {
+            throw new IllegalArgumentException("请填写完整的 HTTP 或 HTTPS 素材地址");
+        }
+
+        if (budgetAmount.signum() <= 0 || budgetAmount.scale() > 2
+                || budgetAmount.compareTo(new BigDecimal("9999999999.99")) > 0) {
+            throw new IllegalArgumentException("预算要大于 0，最多两位小数，并且不能超出数据库范围");
+        }
+
+        adRepository.save(new Ad(DEMO_MERCHANT_ID, cleanName, cleanUrl, budgetAmount));
+    }
+
+    private static boolean isHttpUrl(String value) {
+        try {
+            URI uri = new URI(value);
+            String scheme = uri.getScheme();
+            return uri.getHost() != null
+                    && ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme));
+        } catch (URISyntaxException ex) {
+            return false;
         }
     }
 }

@@ -3,6 +3,7 @@
 	<head>
 		<meta charset="UTF-8" />
 		<title>我的广告</title>
+		<script th:src="@{/js/ad-submission.js}" defer></script>
 	</head>
 	<body>
 		<h1>我的广告</h1>
@@ -18,6 +19,48 @@
 				></option>
 			</select>
 			<button type="submit">筛选</button>
+		</form>
+		<h2>提交广告</h2>
+		<form id="ad-submission-form" th:action="@{/advertiser/ads}" method="post">
+			<p role="alert" th:if="${submissionError != null}" th:text="${submissionError}"></p>
+			<p>
+				<label for="ad-name">广告名称</label>
+				<input
+					id="ad-name"
+					name="name"
+					th:value="${submittedName}"
+					type="text"
+					maxlength="120"
+					required
+				/>
+			</p>
+			<p>
+				<label for="ad-creative-url">素材地址</label>
+				<input
+					id="ad-creative-url"
+					name="creativeUrl"
+					th:value="${submittedCreativeUrl}"
+					type="url"
+					aria-describedby="ad-creative-url-feedback"
+					maxlength="500"
+					required
+				/>
+			</p>
+			<p id="ad-creative-url-feedback" role="status"></p>
+			<p>
+				<label for="ad-budget">预算（元）</label>
+				<input
+					id="ad-budget"
+					name="budgetAmount"
+					th:value="${submittedBudget}"
+					type="number"
+					min="0.01"
+					max="9999999999.99"
+					step="0.01"
+					required
+				/>
+			</p>
+			<button type="submit">提交审核</button>
 		</form>
 		<table>
 			<thead>
