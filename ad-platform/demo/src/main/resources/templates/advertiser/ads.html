@@ -21,8 +21,16 @@
 			<button type="submit">筛选</button>
 		</form>
 		<h2>提交广告</h2>
-		<form id="ad-submission-form" th:action="@{/advertiser/ads}" method="post">
-			<p role="alert" th:if="${submissionError != null}" th:text="${submissionError}"></p>
+		<form
+			id="ad-submission-form"
+			th:action="@{/advertiser/ads}"
+			method="post"
+		>
+			<p
+				role="alert"
+				th:if="${submissionError != null}"
+				th:text="${submissionError}"
+			></p>
 			<p>
 				<label for="ad-name">广告名称</label>
 				<input
@@ -67,12 +75,14 @@
 				<tr>
 					<th>广告名称</th>
 					<th>审核状态</th>
+					<th>拒绝原因</th>
 				</tr>
 			</thead>
 			<tbody>
 				<tr th:each="ad : ${ads}">
 					<td th:text="${ad.name()}"></td>
 					<td th:text="${ad.status().label()}"></td>
+					<td th:text="${ad.rejectionReason() ?: '—'}"></td>
 				</tr>
 			</tbody>
 		</table>

@@ -16,28 +16,45 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Transactional
 class AdReviewServiceTest {
 
-    @Autowired
-    private AdReviewService adReviewService;
+        @Autowired
+        private AdReviewService adReviewService;
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+        @Autowired
+        private JdbcTemplate jdbcTemplate;
 
-    @Test
-    void approvesPendingAdOnlyOnce() {
-        String adName = "approval-test-" + UUID.randomUUID();
-        jdbcTemplate.update(
-                "INSERT INTO ads (merchant_id, name, status) VALUES (?, ?, ?)",
-                1L, adName, "PENDING");
+        @Test
+        void approvesPendingAdOnlyOnce() {
+                long adId = insertPendingAd();
 
-        Long adId = jdbcTemplate.queryForObject(
-                "SELECT id FROM ads WHERE name = ?", Long.class, adName);
+                assertTrue(adReviewService.approve(adId));
 
-        assertTrue(adReviewService.approve(adId));
+                String status = jdbcTemplate.queryForObject(
+                                "SELECT status FROM ads WHERE id = ?", String.class, adId);
+                assertEquals("APPROVED", status);
 
-        String status = jdbcTemplate.queryForObject(
-                "SELECT status FROM ads WHERE id = ?", String.class, adId);
-        assertEquals("APPROVED", status);
+                assertFalse(adReviewService.approve(adId));
+        }
 
-        assertFalse(adReviewService.approve(adId));
-    }
+        @Test
+        void rejectsPendingAdAndKeepsFirstReason() {
+                long adId = insertPendingAd();
+
+                assertTrue(adReviewService.reject(adId, "  图片未显示完整商品  "));
+                assertFalse(adReviewService.reject(adId, "另一条原因"));
+
+                assertEquals("REJECTED", jdbcTemplate.queryForObject(
+                                "SELECT status FROM ads WHERE id = ?", String.class, adId));
+                assertEquals("图片未显示完整商品", jdbcTemplate.queryForObject(
+                                "SELECT rejection_reason FROM ads WHERE id = ?", String.class, adId));
+        }
+
+        private long insertPendingAd() {
+                String adName = "review-test-" + UUID.randomUUID();
+                jdbcTemplate.update(
+                                "INSERT INTO ads (merchant_id, name, status) VALUES (?, ?, ?)",
+                                1L, adName, "PENDING");
+
+                return jdbcTemplate.queryForObject(
+                                "SELECT id FROM ads WHERE name = ?", Long.class, adName);
+        }
 }

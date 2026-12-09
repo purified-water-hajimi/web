@@ -7,6 +7,8 @@ import java.util.List;
 
 import com.example.adplatform.persistence.Ad;
 import com.example.adplatform.persistence.AdRepository;
+import com.example.adplatform.service.AdvertiserAdService.AdStatus;
+
 import org.springframework.stereotype.Service;
 
 @Service
@@ -30,11 +32,17 @@ public class AdvertiserAdService {
         }
 
         return ads.stream()
-                .map(ad -> new AdRow(ad.getName(), AdStatus.valueOf(ad.getStatus())))
+                .map(ad -> {
+                    AdStatus adStatus = AdStatus.valueOf(ad.getStatus());
+                    String reason = adStatus == AdStatus.REJECTED
+                            ? ad.getRejectionReason()
+                            : null;
+                    return new AdRow(ad.getName(), adStatus, reason);
+                })
                 .toList();
     }
 
-    public record AdRow(String name, AdStatus status) {
+    public record AdRow(String name, AdStatus status, String rejectionReason) {
     }
 
     public enum AdStatus {

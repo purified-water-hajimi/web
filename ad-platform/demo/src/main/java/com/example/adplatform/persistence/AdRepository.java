@@ -10,18 +10,28 @@ import org.springframework.transaction.annotation.Transactional;
 
 public interface AdRepository extends JpaRepository<Ad, Long> {
 
-    List<Ad> findAllByMerchantIdOrderByIdAsc(long merchantId);
+        List<Ad> findAllByMerchantIdOrderByIdAsc(long merchantId);
 
-    List<Ad> findAllByMerchantIdAndStatusOrderByIdAsc(
-            long merchantId, String status);
-    
-    @Modifying
-    @Transactional
-    @Query("""
-            update Ad ad
-            set ad.status = 'APPROVED'
-            where ad.id = :adId
-              and ad.status = 'PENDING'
-            """)
-    int approvePendingAd(@Param("adId") long adId);
+        List<Ad> findAllByMerchantIdAndStatusOrderByIdAsc(
+                        long merchantId, String status);
+
+        @Modifying
+        @Transactional
+        @Query("""
+                        update Ad ad
+                        set ad.status = 'APPROVED'
+                        where ad.id = :adId
+                          and ad.status = 'PENDING'
+                        """)
+        int approvePendingAd(@Param("adId") long adId);
+
+        @Modifying
+        @Transactional
+        @Query("""
+                        update Ad ad
+                        set ad.status = 'REJECTED', ad.rejectionReason = :reason
+                        where ad.id = :adId
+                          and ad.status = 'PENDING'
+                        """)
+        int rejectPendingAd(@Param("adId") long adId, @Param("reason") String reason);
 }

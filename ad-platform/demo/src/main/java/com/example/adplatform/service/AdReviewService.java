@@ -16,4 +16,17 @@ public class AdReviewService {
         int updatedRows = adRepository.approvePendingAd(adId);
         return updatedRows >= 1;
     }
+
+    public boolean reject(long adId, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("请填写拒绝原因");
+        }
+
+        String cleanReason = reason.strip();
+        if (cleanReason.codePointCount(0, cleanReason.length()) > 255) {
+            throw new IllegalArgumentException("拒绝原因最多 255 个字符");
+        }
+
+        return adRepository.rejectPendingAd(adId, cleanReason) == 1;
+    }
 }
