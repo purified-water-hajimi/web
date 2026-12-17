@@ -1,5 +1,24 @@
 # 更新日志
 
+## 12.09
+
+- **实现只批准待审核广告的规则。**
+
+  - **对应文件** `AdRepository.java`、`AdReviewService.java`。
+  - **技术与设计** Repository 用 Spring Data JPA 的 `@Query`、`@Modifying` 和 `@Transactional` 执行 JPQL 更新。更新语句同时匹配广告 ID 和 `PENDING` 状态，再把状态改为 `APPROVED`。Service 将更新行数转为批准成功或失败。
+  - **答辩要点** 第一次批准改变状态。重复批准时，原记录已不满足更新条件，因此更新 `0` 行。状态条件放在更新语句里，可以让数据库在同一次操作中判断并修改记录。
+
+- **新增审核集成测试，排查测试运行中的环境和目录问题。**
+
+  - **对应文件** `AdReviewServiceTest.java`、`ad-platform/demo/pom.xml` 和 `compose.yaml`。
+  - **技术与设计** 用 `@SpringBootTest` 加载真实的 Service 和 Repository。测试通过 `JdbcTemplate` 插入并查询一条独立的测试广告，结束时回滚数据。启动容器后让测试连接本地 MySQL，用 Maven 的 `-f` 指定广告平台的 POM，并把测试类放到 `src/test/java`，让 Maven 在测试编译阶段加载 JUnit 和 Spring Boot 测试库。
+  - **验证与展示** 第一次批准返回成功，数据库状态为 `APPROVED`，第二次批准返回失败。测试输出为 `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0`。
+
+- **使用功能分支和 PR 合入审核改动。**
+
+  - **对应文件** 审核 Repository、Service 和集成测试。
+  - **版本管理** 先用 Git stash 保存审核练习中的改动，再切到 `feature/ad-review` 恢复它们。将这三个文件提交为 `b71b9f2`，推送分支并通过 PR #1 合入 `main`。合并提交是 `477718f`，本地 `main` 已同步到同一提交。
+
 ## 12.05
 
 - **搭建广告平台的 MySQL 开发环境。**
