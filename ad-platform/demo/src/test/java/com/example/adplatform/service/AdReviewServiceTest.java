@@ -48,6 +48,21 @@ class AdReviewServiceTest {
                                 "SELECT rejection_reason FROM ads WHERE id = ?", String.class, adId));
         }
 
+        @Test
+        void approvedAdDisappearsFromPendingList() {
+                long adId = insertPendingAd();
+                String name = jdbcTemplate.queryForObject(
+                                "SELECT name FROM ads WHERE id = ?", String.class, adId);
+
+                assertTrue(adReviewService.findPendingAds().stream()
+                                .anyMatch(ad -> ad.getName().equals(name)));
+
+                assertTrue(adReviewService.approve(adId));
+
+                assertFalse(adReviewService.findPendingAds().stream()
+                                .anyMatch(ad -> ad.getName().equals(name)));
+        }
+
         private long insertPendingAd() {
                 String adName = "review-test-" + UUID.randomUUID();
                 jdbcTemplate.update(

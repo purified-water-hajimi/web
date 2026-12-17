@@ -37,6 +37,10 @@ public class Ad {
     protected Ad() {
     }
 
+    public Long getId() {
+        return id;
+    }
+
     public String getRejectionReason() {
         return rejectionReason;
     }

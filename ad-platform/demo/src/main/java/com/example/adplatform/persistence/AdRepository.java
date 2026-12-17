@@ -12,6 +12,7 @@ public interface AdRepository extends JpaRepository<Ad, Long> {
 
         List<Ad> findAllByMerchantIdOrderByIdAsc(long merchantId);
 
+        List<Ad> findAllByStatusOrderByIdAsc(String status);
         List<Ad> findAllByMerchantIdAndStatusOrderByIdAsc(
                         long merchantId, String status);
 

@@ -2,6 +2,8 @@ package com.example.adplatform.service;
 
 import com.example.adplatform.persistence.AdRepository;
 import org.springframework.stereotype.Service;
+import java.util.List;
+import com.example.adplatform.persistence.Ad;
 
 @Service
 public class AdReviewService {
@@ -11,6 +13,10 @@ public class AdReviewService {
     public AdReviewService(AdRepository adRepository) {
         this.adRepository = adRepository;
     }
+
+    public List<Ad> findPendingAds() {
+    return adRepository.findAllByStatusOrderByIdAsc("PENDING");
+}
 
     public boolean approve(long adId) {
         int updatedRows = adRepository.approvePendingAd(adId);
