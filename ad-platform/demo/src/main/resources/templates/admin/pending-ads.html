@@ -27,6 +27,22 @@
 						>
 							<button type="submit">批准</button>
 						</form>
+						<form
+							th:action="@{/admin/ads/{id}/reject(id=${ad.id})}"
+							method="post"
+						>
+							<label>
+								拒绝原因
+								<input
+									type="text"
+									name="reason"
+									placeholder="请输入拒绝原因"
+									maxlength="255"
+									required
+								/>
+							</label>
+							<button type="submit">拒绝</button>
+						</form>
 					</td>
 				</tr>
 			</tbody>
