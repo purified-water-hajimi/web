@@ -1,0 +1,98 @@
+package com.example.adplatform.service;
+
+import java.math.BigDecimal;
+
+import com.example.adplatform.AdFixture;
+import com.example.adplatform.persistence.Ad;
+import com.example.adplatform.persistence.AdRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@SpringBootTest
+@Transactional
+class AdvertiserAdServiceTest {
+
+    private static final String IMG = "https://example.org/new.jpg";
+    private static final BigDecimal BUDGET = new BigDecimal("35.50");
+
+    @Autowired
+    private AdvertiserAdService adSvc;
+
+    @Autowired
+    private AdRepository ads;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Test
+    void resubmitsOriginalAdOnce() {
+        Ad ad = rejected(1L);
+        long id = ad.getId();
+        long count = ads.count();
+
+        assertTrue(adSvc.resubmitAd(id, " " + IMG + " ", BUDGET));
+        Snapshot saved = read(id);
+        assertEquals(new Snapshot(ad.getName(), "PENDING", null, IMG, BUDGET), saved);
+
+        assertFalse(adSvc.resubmitAd(id, "https://example.org/second.jpg", BigDecimal.ONE));
+        assertEquals(saved, read(id));
+        assertEquals(count, ads.count());
+    }
+
+    @Test
+    void protectsOtherMerchant() {
+        long id = rejected(2L).getId();
+        Snapshot before = read(id);
+
+        assertFalse(adSvc.resubmitAd(id, IMG, BUDGET));
+        assertEquals(before, read(id));
+    }
+
+    @Test
+    void keepsPendingAndApprovedAds() {
+        long id = AdFixture.pending(ads, 1L).getId();
+        Snapshot pending = read(id);
+        assertFalse(adSvc.resubmitAd(id, IMG, BUDGET));
+        assertEquals(pending, read(id));
+
+        assertEquals(1, ads.approvePendingAd(id));
+        Snapshot approved = read(id);
+        assertFalse(adSvc.resubmitAd(id, IMG, BUDGET));
+        assertEquals(approved, read(id));
+    }
+
+    @Test
+    void keepsRejectedAdOnInvalidInput() {
+        long id = rejected(1L).getId();
+        Snapshot before = read(id);
+
+        assertThrows(IllegalArgumentException.class, () -> adSvc.resubmitAd(id, "bad", BUDGET));
+        assertThrows(IllegalArgumentException.class, () -> adSvc.resubmitAd(id, IMG, BigDecimal.ZERO));
+        assertEquals(before, read(id));
+    }
+
+    private Ad rejected(long merchantId) {
+        Ad ad = AdFixture.pending(ads, merchantId);
+        assertEquals(1, ads.rejectPendingAd(ad.getId(), "图片不完整"));
+        return ad;
+    }
+
+    private Snapshot read(long id) {
+        return jdbc.queryForObject("""
+                SELECT name, status, rejection_reason, creative_url, budget_amount
+                FROM ads WHERE id = ?
+                """, (rs, row) -> new Snapshot(rs.getString("name"), rs.getString("status"),
+                rs.getString("rejection_reason"), rs.getString("creative_url"),
+                rs.getBigDecimal("budget_amount")), id);
+    }
+
+    private record Snapshot(String name, String status, String reason, String imgUrl, BigDecimal budget) {}
+}

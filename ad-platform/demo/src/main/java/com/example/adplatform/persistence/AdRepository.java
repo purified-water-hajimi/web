@@ -1,5 +1,6 @@
 package com.example.adplatform.persistence;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import com.example.adplatform.domain.AdStatus;
@@ -37,4 +38,19 @@ public interface AdRepository extends JpaRepository<Ad, Long> {
              and ad.status = PENDING
             """)
     int rejectPendingAd(@Param("adId") long adId, @Param("reason") String reason);
+
+    @Modifying
+    @Transactional
+    @Query("""
+            update Ad ad
+            set ad.imgUrl = :imgUrl, ad.budget = :budget,
+                ad.status = PENDING, ad.rejectionReason = null
+            where ad.id = :adId
+              and ad.merchantId = :merchantId
+              and ad.status = REJECTED
+            """)
+    int resubmitRejectedAd(@Param("adId") long adId,
+                           @Param("merchantId") long merchantId,
+                           @Param("imgUrl") String imgUrl,
+                           @Param("budget") BigDecimal budget);
 }

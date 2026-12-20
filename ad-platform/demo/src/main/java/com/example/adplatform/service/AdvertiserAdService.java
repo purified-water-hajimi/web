@@ -36,11 +36,20 @@ public class AdvertiserAdService {
 
     public void submitAd(String name, String imgUrl, BigDecimal budget) {
         String cleanName = name.strip();
-        String cleanUrl = imgUrl.strip();
-
         if (cleanName.isEmpty() || cleanName.length() > 120) {
             throw new IllegalArgumentException("广告名称应为 1 到 120 个字符");
         }
+        String cleanUrl = checkCreative(imgUrl, budget);
+        adRepo.save(new Ad(DEMO_MID, cleanName, cleanUrl, budget));
+    }
+
+    public boolean resubmitAd(long adId, String imgUrl, BigDecimal budget) {
+        String cleanUrl = checkCreative(imgUrl, budget);
+        return adRepo.resubmitRejectedAd(adId, DEMO_MID, cleanUrl, budget) == 1;
+    }
+
+    private static String checkCreative(String imgUrl, BigDecimal budget) {
+        String cleanUrl = imgUrl == null ? "" : imgUrl.strip();
         if (cleanUrl.length() > 500) {
             throw new IllegalArgumentException("素材地址最多 500 个字符");
         }
@@ -54,7 +63,7 @@ public class AdvertiserAdService {
             throw new IllegalArgumentException("预算要大于 0，最多两位小数，并且不能超出数据库范围");
         }
 
-        adRepo.save(new Ad(DEMO_MID, cleanName, cleanUrl, budget));
+        return cleanUrl;
     }
 
     private static boolean isHttpUrl(String value) {
