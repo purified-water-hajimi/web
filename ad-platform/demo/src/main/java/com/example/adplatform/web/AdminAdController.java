@@ -12,15 +12,15 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class AdminAdController {
 
-    private final AdReviewService adReviewService;
+    private final AdReviewService reviewSvc;
 
-    public AdminAdController(AdReviewService adReviewService) {
-        this.adReviewService = adReviewService;
+    public AdminAdController(AdReviewService reviewSvc) {
+        this.reviewSvc = reviewSvc;
     }
 
     @GetMapping("/admin/ads/pending")
     public String pendingAds(Model model) {
-        model.addAttribute("ads", adReviewService.findPendingAds());
+        model.addAttribute("ads", reviewSvc.findPendingAds());
         return "admin/pending-ads";
     }
 
@@ -29,7 +29,7 @@ public class AdminAdController {
             @PathVariable("id") long adId,
             RedirectAttributes attrs) {
 
-        boolean ok = adReviewService.approve(adId);
+        boolean ok = reviewSvc.approve(adId);
 
         attrs.addFlashAttribute("msg",
                 ok ? "广告已批准" : "广告不存在或已被审核");
@@ -44,7 +44,7 @@ public class AdminAdController {
             RedirectAttributes attrs) {
 
         try {
-            boolean ok = adReviewService.reject(adId, reason);
+            boolean ok = reviewSvc.reject(adId, reason);
             attrs.addFlashAttribute("msg",
                     ok ? "广告已拒绝" : "广告不存在或已被审核");
         } catch (IllegalArgumentException ex) {

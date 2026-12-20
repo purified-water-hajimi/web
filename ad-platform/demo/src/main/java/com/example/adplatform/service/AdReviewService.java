@@ -8,19 +8,19 @@ import com.example.adplatform.persistence.Ad;
 @Service
 public class AdReviewService {
 
-    private final AdRepository adRepository;
+    private final AdRepository adRepo;
 
-    public AdReviewService(AdRepository adRepository) {
-        this.adRepository = adRepository;
+    public AdReviewService(AdRepository adRepo) {
+        this.adRepo = adRepo;
     }
 
     public List<Ad> findPendingAds() {
-    return adRepository.findAllByStatusOrderByIdAsc("PENDING");
+    return adRepo.findAllByStatusOrderByIdAsc("PENDING");
 }
 
     public boolean approve(long adId) {
-        int updatedRows = adRepository.approvePendingAd(adId);
-        return updatedRows >= 1;
+        int rows = adRepo.approvePendingAd(adId);
+        return rows >= 1;
     }
 
     public boolean reject(long adId, String reason) {
@@ -33,6 +33,6 @@ public class AdReviewService {
             throw new IllegalArgumentException("拒绝原因最多 255 个字符");
         }
 
-        return adRepository.rejectPendingAd(adId, cleanReason) == 1;
+        return adRepo.rejectPendingAd(adId, cleanReason) == 1;
     }
 }

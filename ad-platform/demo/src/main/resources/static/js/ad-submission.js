@@ -1,55 +1,55 @@
 const form = document.querySelector("#ad-submission-form");
-const creativeUrl = document.querySelector("#ad-creative-url");
+const urlInput = document.querySelector("#ad-creative-url");
 const feedback = document.querySelector("#ad-creative-url-feedback");
-const submitButton = form.querySelector('button[type="submit"]');
-const invalidUrlMessage = "请填写完整的 HTTP 或 HTTPS 素材地址。";
+const submitBtn = form.querySelector('button[type="submit"]');
+const urlErr = "请填写完整的 HTTP 或 HTTPS 素材地址。";
 
-let checkedUrl;
+let validUrl;
 
-creativeUrl.addEventListener("input", () => {
+urlInput.addEventListener("input", () => {
 	feedback.textContent = "";
 });
 
-creativeUrl.addEventListener("invalid", () => {
-	feedback.textContent = invalidUrlMessage;
+urlInput.addEventListener("invalid", () => {
+	feedback.textContent = urlErr;
 });
 
 form.addEventListener("submit", async (event) => {
-	const enteredUrl = creativeUrl.value.trim();
-	if (enteredUrl === checkedUrl) {
+	const inputUrl = urlInput.value.trim();
+	if (inputUrl === validUrl) {
 		return;
 	}
 
 	event.preventDefault();
-	if (submitButton.disabled) {
+	if (submitBtn.disabled) {
 		return;
 	}
 
-	const imageUrl = parseImageUrl(enteredUrl);
-	if (!imageUrl) {
-		feedback.textContent = invalidUrlMessage;
-		creativeUrl.focus();
+	const imgUrl = parseImageUrl(inputUrl);
+	if (!imgUrl) {
+		feedback.textContent = urlErr;
+		urlInput.focus();
 		return;
 	}
 
-	submitButton.disabled = true;
+	submitBtn.disabled = true;
 	feedback.textContent = "正在检查素材图片…";
-	const loaded = await canLoadImage(imageUrl);
-	submitButton.disabled = false;
+	const loaded = await canLoadImage(imgUrl);
+	submitBtn.disabled = false;
 
-	if (creativeUrl.value.trim() !== enteredUrl) {
+	if (urlInput.value.trim() !== inputUrl) {
 		return;
 	}
 	if (!loaded) {
 		feedback.textContent = "打不开这张图片，请填写可以直接打开图片的地址。";
-		creativeUrl.focus();
+		urlInput.focus();
 		return;
 	}
 
 	feedback.textContent = "";
-	checkedUrl = enteredUrl;
-	form.requestSubmit(submitButton);
-	checkedUrl = undefined;
+	validUrl = inputUrl;
+	form.requestSubmit(submitBtn);
+	validUrl = undefined;
 });
 
 function parseImageUrl(value) {

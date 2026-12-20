@@ -14,21 +14,21 @@ import org.springframework.stereotype.Service;
 @Service
 public class AdvertiserAdService {
 
-    private static final long DEMO_MERCHANT_ID = 1L;
+    private static final long DEMO_MID = 1L;
 
-    private final AdRepository adRepository;
+    private final AdRepository adRepo;
 
-    public AdvertiserAdService(AdRepository adRepository) {
-        this.adRepository = adRepository;
+    public AdvertiserAdService(AdRepository adRepo) {
+        this.adRepo = adRepo;
     }
 
     public List<AdRow> findMyAds(AdStatus status) {
         List<Ad> ads;
         if (status == null) {
-            ads = adRepository.findAllByMerchantIdOrderByIdAsc(DEMO_MERCHANT_ID);
+            ads = adRepo.findAllByMerchantIdOrderByIdAsc(DEMO_MID);
         } else {
-            ads = adRepository.findAllByMerchantIdAndStatusOrderByIdAsc(
-                    DEMO_MERCHANT_ID, status.name());
+            ads = adRepo.findAllByMerchantIdAndStatusOrderByIdAsc(
+                    DEMO_MID, status.name());
         }
 
         return ads.stream()
@@ -61,9 +61,9 @@ public class AdvertiserAdService {
         }
     }
 
-    public void submitAd(String name, String creativeUrl, BigDecimal budgetAmount) {
+    public void submitAd(String name, String imgUrl, BigDecimal budget) {
         String cleanName = name.strip();
-        String cleanUrl = creativeUrl.strip();
+        String cleanUrl = imgUrl.strip();
 
         if (cleanName.isEmpty() || cleanName.length() > 120) {
             throw new IllegalArgumentException("广告名称应为 1 到 120 个字符");
@@ -76,12 +76,12 @@ public class AdvertiserAdService {
             throw new IllegalArgumentException("请填写完整的 HTTP 或 HTTPS 素材地址");
         }
 
-        if (budgetAmount.signum() <= 0 || budgetAmount.scale() > 2
-                || budgetAmount.compareTo(new BigDecimal("9999999999.99")) > 0) {
+        if (budget.signum() <= 0 || budget.scale() > 2
+                || budget.compareTo(new BigDecimal("9999999999.99")) > 0) {
             throw new IllegalArgumentException("预算要大于 0，最多两位小数，并且不能超出数据库范围");
         }
 
-        adRepository.save(new Ad(DEMO_MERCHANT_ID, cleanName, cleanUrl, budgetAmount));
+        adRepo.save(new Ad(DEMO_MID, cleanName, cleanUrl, budget));
     }
 
     private static boolean isHttpUrl(String value) {

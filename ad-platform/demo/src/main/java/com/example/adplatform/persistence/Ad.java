@@ -29,10 +29,10 @@ public class Ad {
     private String rejectionReason;
 
     @Column(name = "creative_url", length = 500)
-    private String creativeUrl;
+    private String imgUrl;
 
     @Column(name = "budget_amount", precision = 12, scale = 2)
-    private BigDecimal budgetAmount;
+    private BigDecimal budget;
 
     protected Ad() {
     }
@@ -53,11 +53,11 @@ public class Ad {
         return status;
     }
 
-    public Ad(long merchantId, String name, String creativeUrl, BigDecimal budgetAmount) {
+    public Ad(long merchantId, String name, String imgUrl, BigDecimal budget) {
         this.merchantId = merchantId;
         this.name = name;
-        this.creativeUrl = creativeUrl;
-        this.budgetAmount = budgetAmount;
+        this.imgUrl = imgUrl;
+        this.budget = budget;
         this.status = "PENDING";
     }
 }

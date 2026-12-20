@@ -30,18 +30,18 @@ public class AdvertiserAdController {
     @PostMapping("/advertiser/ads")
     public String submitAd(
             @RequestParam("name") String name,
-            @RequestParam(name = "creativeUrl", defaultValue = "") String creativeUrl,
-            @RequestParam("budgetAmount") BigDecimal budgetAmount,
+            @RequestParam(name = "creativeUrl", defaultValue = "") String imgUrl,
+            @RequestParam("budgetAmount") BigDecimal budget,
             Model model,
             HttpServletResponse response) {
         try {
-            adService.submitAd(name, creativeUrl, budgetAmount);
+            adService.submitAd(name, imgUrl, budget);
         } catch (IllegalArgumentException ex) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             model.addAttribute("submissionError", ex.getMessage());
             model.addAttribute("submittedName", name);
-            model.addAttribute("submittedCreativeUrl", creativeUrl);
-            model.addAttribute("submittedBudget", budgetAmount.toString());
+            model.addAttribute("submittedCreativeUrl", imgUrl);
+            model.addAttribute("submittedBudget", budget.toString());
             return renderAds(model, null);
         }
         return "redirect:/advertiser/ads";
