@@ -32,7 +32,7 @@ public class AdReviewService {
         }
 
         String cleanReason = reason.strip();
-        if (cleanReason.codePointCount(0, cleanReason.length()) > 255) {
+        if (cleanReason.length() > 255) {
             throw new IllegalArgumentException("拒绝原因最多 255 个字符");
         }
 

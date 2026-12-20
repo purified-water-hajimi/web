@@ -29,22 +29,33 @@ public class AdvertiserAdController {
 
     @PostMapping("/advertiser/ads")
     public String submitAd(
-            @RequestParam("name") String name,
+            @RequestParam(name = "name", defaultValue = "") String name,
             @RequestParam(name = "creativeUrl", defaultValue = "") String imgUrl,
-            @RequestParam("budgetAmount") BigDecimal budget,
+            @RequestParam(name = "budgetAmount", defaultValue = "") String rawBudget,
             Model model,
             HttpServletResponse response) {
         try {
-            adService.submitAd(name, imgUrl, budget);
+            adService.submitAd(name, imgUrl, parseBudget(rawBudget));
         } catch (IllegalArgumentException ex) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             model.addAttribute("submissionError", ex.getMessage());
             model.addAttribute("submittedName", name);
             model.addAttribute("submittedCreativeUrl", imgUrl);
-            model.addAttribute("submittedBudget", budget.toString());
+            model.addAttribute("submittedBudget", rawBudget);
             return renderAds(model, null);
         }
         return "redirect:/advertiser/ads";
+    }
+
+    private static BigDecimal parseBudget(String value) {
+        if (value.isBlank()) {
+            throw new IllegalArgumentException("请填写预算");
+        }
+        try {
+            return new BigDecimal(value.strip());
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("预算格式不正确，请填写数字", ex);
+        }
     }
 
     private String renderAds(Model model, AdStatus status) {

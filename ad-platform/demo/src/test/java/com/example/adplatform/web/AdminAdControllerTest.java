@@ -129,6 +129,17 @@ class AdminAdControllerTest {
     }
 
     @Test
+    void matchesInputLimit() throws Exception {
+        String emoji = "😀".repeat(128);
+        submit(rejectForm().param("reason", emoji), "拒绝原因最多 255 个字符")
+                .andExpect(content().string(containsString(name)));
+        assertPending();
+        String limit = "字".repeat(255);
+        submit(rejectForm().param("reason", limit), "广告已拒绝");
+        assertEquals(limit, ads.findById(adId).orElseThrow().getRejectionReason());
+    }
+
+    @Test
     void keepsFirstReason() throws Exception {
         String reason = "图片未显示完整商品-" + adId;
         var first = rejectForm();

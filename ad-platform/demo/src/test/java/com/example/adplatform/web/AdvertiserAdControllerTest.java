@@ -89,8 +89,34 @@ class AdvertiserAdControllerTest {
     }
 
     @Test
-    void blocksInvalidUrl() throws Exception {
-        mvc.perform(form("ftp://example.org/img.jpg", "5"))
+    void requiresBudget() throws Exception {
+        mvc.perform(post(LIST).param("name", name).param("creativeUrl", IMG))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("请填写预算")))
+                .andExpect(model().attribute("submittedName", name));
+        assertNotSaved();
+    }
+
+    @Test
+    void reportsBadNumber() throws Exception {
+        mvc.perform(form(IMG, "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("预算格式不正确")))
+                .andExpect(model().attribute("submittedCreativeUrl", IMG));
+        assertNotSaved();
+    }
+
+    @Test
+    void requiresName() throws Exception {
+        mvc.perform(post(LIST).param("creativeUrl", IMG).param("budgetAmount", "1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("广告名称应为")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ftp://example.org/img.jpg", "https://example.org:99999/img.jpg"})
+    void blocksInvalidUrl(String url) throws Exception {
+        mvc.perform(form(url, "5"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("HTTP 或 HTTPS")))
                 .andExpect(model().attribute("submittedBudget", "5"));

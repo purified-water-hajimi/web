@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 public class AdvertiserAdService {
 
     private static final long DEMO_MID = 1L;
+    private static final BigDecimal MAX_BUDGET = new BigDecimal("9999999999.99");
 
     private final AdRepository adRepo;
 
@@ -48,8 +49,8 @@ public class AdvertiserAdService {
             throw new IllegalArgumentException("请填写完整的 HTTP 或 HTTPS 素材地址");
         }
 
-        if (budget.signum() <= 0 || budget.scale() > 2
-                || budget.compareTo(new BigDecimal("9999999999.99")) > 0) {
+        if (budget == null || budget.signum() <= 0 || budget.scale() > 2
+                || budget.compareTo(MAX_BUDGET) > 0) {
             throw new IllegalArgumentException("预算要大于 0，最多两位小数，并且不能超出数据库范围");
         }
 
@@ -60,7 +61,7 @@ public class AdvertiserAdService {
         try {
             URI uri = new URI(value);
             String scheme = uri.getScheme();
-            return uri.getHost() != null
+            return uri.getHost() != null && uri.getPort() <= 65535
                     && ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme));
         } catch (URISyntaxException ex) {
             return false;
