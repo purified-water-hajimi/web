@@ -1,7 +1,7 @@
 package com.example.adplatform.service;
 
-import java.util.UUID;
-
+import com.example.adplatform.AdFixture;
+import com.example.adplatform.persistence.AdRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,6 +22,9 @@ class AdReviewServiceTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private AdRepository ads;
+
     @Test
     void approvesPendingAdOnlyOnce() {
         long adId = insertPendingAd();
@@ -33,6 +36,7 @@ class AdReviewServiceTest {
         assertEquals("APPROVED", status);
 
         assertFalse(reviewSvc.approve(adId));
+        assertFalse(reviewSvc.reject(adId, "重复审核"));
     }
 
     @Test
@@ -41,6 +45,7 @@ class AdReviewServiceTest {
 
         assertTrue(reviewSvc.reject(adId, "  图片未显示完整商品  "));
         assertFalse(reviewSvc.reject(adId, "另一条原因"));
+        assertFalse(reviewSvc.approve(adId));
 
         assertEquals("REJECTED", jdbc.queryForObject(
                 "SELECT status FROM ads WHERE id = ?", String.class, adId));
@@ -64,12 +69,6 @@ class AdReviewServiceTest {
     }
 
     private long insertPendingAd() {
-        String adName = "review-test-" + UUID.randomUUID();
-        jdbc.update(
-                "INSERT INTO ads (merchant_id, name, status) VALUES (?, ?, ?)",
-                1L, adName, "PENDING");
-
-        return jdbc.queryForObject(
-                "SELECT id FROM ads WHERE name = ?", Long.class, adName);
+        return AdFixture.pending(ads, 1L).getId();
     }
 }

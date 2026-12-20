@@ -1,8 +1,8 @@
 package com.example.adplatform.web;
 
-import java.math.BigDecimal;
-import java.util.UUID;
+import java.util.List;
 
+import com.example.adplatform.AdFixture;
 import com.example.adplatform.domain.AdStatus;
 import com.example.adplatform.persistence.Ad;
 import com.example.adplatform.persistence.AdRepository;
@@ -16,6 +16,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.test.context.transaction.AfterTransaction;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,6 +31,7 @@ import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -53,15 +57,16 @@ class AdminAdControllerTest {
 
     private final MockHttpSession session = new MockHttpSession();
     private final HttpHeaders auth = new HttpHeaders();
-    private final String name = "review-" + UUID.randomUUID();
+    private String name;
     private Long adId;
     private String path;
 
     @BeforeEach
     void setUp() {
         auth.setBasicAuth("admin", security.getUser().getPassword());
-        Ad ad = new Ad(1L, name, "https://example.org/shoe.jpg", BigDecimal.TEN);
-        adId = ads.saveAndFlush(ad).getId();
+        Ad ad = AdFixture.pending(ads, 1L);
+        name = ad.getName();
+        adId = ad.getId();
         path = "/admin/ads/" + adId + "/reject";
     }
 
@@ -73,6 +78,31 @@ class AdminAdControllerTest {
     @Test
     void blocksMissingCsrf() throws Exception {
         mvc.perform(post(path).headers(auth).param("reason", "图片不清晰"))
+                .andExpect(status().isForbidden());
+        assertPending();
+    }
+
+    @Test
+    void approvesOnce() throws Exception {
+        String url = "/admin/ads/" + adId + "/approve";
+        var csrf = formToken(url);
+        var req = post(url).headers(auth).session(session)
+                .param(csrf.getParameterName(), csrf.getToken());
+        submit(req, "广告已批准")
+                .andExpect(content().string(not(containsString(name))));
+        submit(req, "广告不存在或已被审核");
+        assertEquals(AdStatus.APPROVED, ads.findById(adId).orElseThrow().getStatus());
+    }
+
+    @Test
+    void blocksAdvertiser() throws Exception {
+        var csrf = formToken(path);
+        var user = UsernamePasswordAuthenticationToken.authenticated(
+                "merchant", null, List.of(new SimpleGrantedAuthority("ROLE_ADVERTISER")));
+        session.setAttribute(SPRING_SECURITY_CONTEXT_KEY, new SecurityContextImpl(user));
+        mvc.perform(get(PENDING).session(session)).andExpect(status().isForbidden());
+        mvc.perform(post(path).session(session).param("reason", "测试")
+                        .param(csrf.getParameterName(), csrf.getToken()))
                 .andExpect(status().isForbidden());
         assertPending();
     }
@@ -117,14 +147,18 @@ class AdminAdControllerTest {
                 .andExpect(content().string(containsString(reason)));
     }
 
-    private MockHttpServletRequestBuilder rejectForm() throws Exception {
+    private CsrfToken formToken(String url) throws Exception {
         var page = mvc.perform(get(PENDING).session(session).headers(auth))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(path)))
+                .andExpect(content().string(containsString(url)))
                 .andExpect(content().string(containsString("name=\"reason\"")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
                 .andReturn();
-        var csrf = (CsrfToken) page.getRequest().getAttribute(CsrfToken.class.getName());
+        return (CsrfToken) page.getRequest().getAttribute(CsrfToken.class.getName());
+    }
+
+    private MockHttpServletRequestBuilder rejectForm() throws Exception {
+        var csrf = formToken(path);
         return post(path).session(session).headers(auth)
                 .param(csrf.getParameterName(), csrf.getToken());
     }
