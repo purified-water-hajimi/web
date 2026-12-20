@@ -2,6 +2,7 @@ package com.example.adplatform.service;
 
 import java.util.List;
 
+import com.example.adplatform.domain.AdStatus;
 import com.example.adplatform.persistence.Ad;
 import com.example.adplatform.persistence.AdRepository;
 import org.springframework.stereotype.Service;
@@ -16,12 +17,12 @@ public class AdReviewService {
     }
 
     public List<Ad> findPendingAds() {
-        return adRepo.findAllByStatusOrderByIdAsc("PENDING");
+        return adRepo.findAllByStatusOrderByIdAsc(AdStatus.PENDING);
     }
 
     public boolean approve(long adId) {
         int rows = adRepo.approvePendingAd(adId);
-        return rows >= 1;
+        return rows == 1;
     }
 
     public boolean reject(long adId, String reason) {

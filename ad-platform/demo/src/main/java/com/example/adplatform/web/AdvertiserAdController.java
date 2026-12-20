@@ -2,8 +2,8 @@ package com.example.adplatform.web;
 
 import java.math.BigDecimal;
 
+import com.example.adplatform.domain.AdStatus;
 import com.example.adplatform.service.AdvertiserAdService;
-import com.example.adplatform.service.AdvertiserAdService.AdStatus;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;

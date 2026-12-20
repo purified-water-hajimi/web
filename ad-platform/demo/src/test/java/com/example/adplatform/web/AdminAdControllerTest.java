@@ -3,6 +3,7 @@ package com.example.adplatform.web;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+import com.example.adplatform.domain.AdStatus;
 import com.example.adplatform.persistence.Ad;
 import com.example.adplatform.persistence.AdRepository;
 import jakarta.persistence.EntityManager;
@@ -108,7 +109,7 @@ class AdminAdControllerTest {
                 .andExpect(content().string(not(containsString(name))));
 
         Ad ad = ads.findById(adId).orElseThrow();
-        assertEquals("REJECTED", ad.getStatus());
+        assertEquals(AdStatus.REJECTED, ad.getStatus());
         assertEquals(reason, ad.getRejectionReason());
         mvc.perform(get("/advertiser/ads").param("status", "REJECTED"))
                 .andExpect(status().isOk())
@@ -142,7 +143,7 @@ class AdminAdControllerTest {
     private void assertPending() {
         em.clear();
         Ad ad = ads.findById(adId).orElseThrow();
-        assertEquals("PENDING", ad.getStatus());
+        assertEquals(AdStatus.PENDING, ad.getStatus());
         assertNull(ad.getRejectionReason());
     }
 

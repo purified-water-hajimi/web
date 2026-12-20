@@ -1,12 +1,18 @@
 package com.example.adplatform.persistence;
 
+import java.math.BigDecimal;
+
+import com.example.adplatform.domain.AdStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.math.BigDecimal;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "ads")
@@ -22,8 +28,10 @@ public class Ad {
     @Column(nullable = false, length = 120)
     private String name;
 
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 16)
-    private String status;
+    private AdStatus status;
 
     @Column(name = "rejection_reason", length = 255)
     private String rejectionReason;
@@ -49,7 +57,7 @@ public class Ad {
         return name;
     }
 
-    public String getStatus() {
+    public AdStatus getStatus() {
         return status;
     }
 
@@ -58,6 +66,6 @@ public class Ad {
         this.name = name;
         this.imgUrl = imgUrl;
         this.budget = budget;
-        this.status = "PENDING";
+        this.status = AdStatus.PENDING;
     }
 }

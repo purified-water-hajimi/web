@@ -5,6 +5,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.List;
 
+import com.example.adplatform.domain.AdStatus;
 import com.example.adplatform.persistence.Ad;
 import com.example.adplatform.persistence.AdRepository;
 import org.springframework.stereotype.Service;
@@ -26,12 +27,12 @@ public class AdvertiserAdService {
             ads = adRepo.findAllByMerchantIdOrderByIdAsc(DEMO_MID);
         } else {
             ads = adRepo.findAllByMerchantIdAndStatusOrderByIdAsc(
-                    DEMO_MID, status.name());
+                    DEMO_MID, status);
         }
 
         return ads.stream()
                 .map(ad -> {
-                    AdStatus adStatus = AdStatus.valueOf(ad.getStatus());
+                    AdStatus adStatus = ad.getStatus();
                     String reason = adStatus == AdStatus.REJECTED
                             ? ad.getRejectionReason()
                             : null;
@@ -41,22 +42,6 @@ public class AdvertiserAdService {
     }
 
     public record AdRow(String name, AdStatus status, String rejectionReason) {
-    }
-
-    public enum AdStatus {
-        PENDING("待审核"),
-        APPROVED("审核通过"),
-        REJECTED("审核拒绝");
-
-        private final String label;
-
-        AdStatus(String label) {
-            this.label = label;
-        }
-
-        public String label() {
-            return label;
-        }
     }
 
     public void submitAd(String name, String imgUrl, BigDecimal budget) {
