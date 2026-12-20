@@ -3,8 +3,8 @@ package com.example.adplatform;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-import com.example.adplatform.persistence.Ad;
-import com.example.adplatform.persistence.AdRepository;
+import com.example.adplatform.entity.Ad;
+import com.example.adplatform.repository.AdRepository;
 
 public final class AdFixture {
 

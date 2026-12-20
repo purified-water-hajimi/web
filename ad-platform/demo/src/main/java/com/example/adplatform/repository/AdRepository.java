@@ -1,9 +1,10 @@
-package com.example.adplatform.persistence;
+package com.example.adplatform.repository;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 import com.example.adplatform.domain.AdStatus;
+import com.example.adplatform.entity.Ad;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;

@@ -3,7 +3,8 @@ package com.example.adplatform.service;
 import java.util.List;
 
 import com.example.adplatform.domain.AdStatus;
-import com.example.adplatform.persistence.AdRepository;
+import com.example.adplatform.dto.PendingAd;
+import com.example.adplatform.repository.AdRepository;
 import org.springframework.stereotype.Service;
 
 @Service

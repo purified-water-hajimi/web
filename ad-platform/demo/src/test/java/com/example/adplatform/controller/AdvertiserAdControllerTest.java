@@ -1,10 +1,10 @@
-package com.example.adplatform.web;
+package com.example.adplatform.controller;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
 import com.example.adplatform.AdFixture;
-import com.example.adplatform.persistence.AdRepository;
+import com.example.adplatform.repository.AdRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

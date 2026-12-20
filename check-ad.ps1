@@ -8,10 +8,12 @@ $sql = Join-Path $app 'db'
 
 function Test-AdLayers {
     $blocked = @{
-        web         = 'persistence'
-        service     = 'web'
-        persistence = 'web|service'
-        domain      = 'web|service|persistence'
+        controller = 'entity|repository'
+        service    = 'controller'
+        repository = 'controller|service|dto'
+        entity     = 'controller|service|dto|repository'
+        dto        = 'controller|service|entity|repository'
+        domain     = 'controller|service|dto|entity|repository'
     }
     foreach ($layer in $blocked.Keys) {
         $pattern = '^\s*import\s+(static\s+)?com\.example\.adplatform\.(' + $blocked[$layer] + ')\.'

@@ -3,8 +3,8 @@ package com.example.adplatform.service;
 import java.math.BigDecimal;
 
 import com.example.adplatform.AdFixture;
-import com.example.adplatform.persistence.Ad;
-import com.example.adplatform.persistence.AdRepository;
+import com.example.adplatform.entity.Ad;
+import com.example.adplatform.repository.AdRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

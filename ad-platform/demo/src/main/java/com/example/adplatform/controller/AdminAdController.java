@@ -1,4 +1,4 @@
-package com.example.adplatform.web;
+package com.example.adplatform.controller;
 
 import com.example.adplatform.service.AdReviewService;
 import org.springframework.stereotype.Controller;

@@ -1,4 +1,4 @@
-package com.example.adplatform.persistence;
+package com.example.adplatform.entity;
 
 import java.math.BigDecimal;
 

@@ -6,8 +6,9 @@ import java.net.URISyntaxException;
 import java.util.List;
 
 import com.example.adplatform.domain.AdStatus;
-import com.example.adplatform.persistence.Ad;
-import com.example.adplatform.persistence.AdRepository;
+import com.example.adplatform.dto.AdRow;
+import com.example.adplatform.entity.Ad;
+import com.example.adplatform.repository.AdRepository;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -31,7 +32,12 @@ public class AdvertiserAdService {
                     DEMO_MID, status);
         }
 
-        return ads.stream().map(AdRow::from).toList();
+        return ads.stream().map(AdvertiserAdService::toRow).toList();
+    }
+
+    private static AdRow toRow(Ad ad) {
+        String reason = ad.getStatus() == AdStatus.REJECTED ? ad.getRejectionReason() : null;
+        return new AdRow(ad.getName(), ad.getStatus(), reason);
     }
 
     public void submitAd(String name, String imgUrl, BigDecimal budget) {
