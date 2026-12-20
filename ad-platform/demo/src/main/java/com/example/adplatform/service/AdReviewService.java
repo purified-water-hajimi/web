@@ -1,19 +1,41 @@
 package com.example.adplatform.service;
 
+import java.util.List;
+
+import com.example.adplatform.domain.AdStatus;
 import com.example.adplatform.persistence.AdRepository;
 import org.springframework.stereotype.Service;
 
 @Service
 public class AdReviewService {
 
-    private final AdRepository adRepository;
+    private final AdRepository adRepo;
 
-    public AdReviewService(AdRepository adRepository) {
-        this.adRepository = adRepository;
+    public AdReviewService(AdRepository adRepo) {
+        this.adRepo = adRepo;
+    }
+
+    public List<PendingAd> findPendingAds() {
+        return adRepo.findAllByStatusOrderByIdAsc(AdStatus.PENDING).stream()
+                .map(ad -> new PendingAd(ad.getId(), ad.getName()))
+                .toList();
     }
 
     public boolean approve(long adId) {
-        int updatedRows = adRepository.approvePendingAd(adId);
-        return updatedRows >= 1;
+        int rows = adRepo.approvePendingAd(adId);
+        return rows == 1;
+    }
+
+    public boolean reject(long adId, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("请填写拒绝原因");
+        }
+
+        String cleanReason = reason.strip();
+        if (cleanReason.length() > 255) {
+            throw new IllegalArgumentException("拒绝原因最多 255 个字符");
+        }
+
+        return adRepo.rejectPendingAd(adId, cleanReason) == 1;
     }
 }

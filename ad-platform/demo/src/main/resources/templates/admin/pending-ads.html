@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+	<head>
+		<meta charset="UTF-8" />
+		<title>待审核广告</title>
+	</head>
+	<body>
+		<h1>待审核广告</h1>
+		<p th:if="${msg}" th:text="${msg}"></p>
+		<p th:if="${ads.isEmpty()}">暂无待审核广告。</p>
+		<table th:unless="${ads.isEmpty()}">
+			<thead>
+				<tr>
+					<th>广告编号</th>
+					<th>广告名称</th>
+					<th>操作</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr th:each="ad : ${ads}">
+					<td th:text="${ad.id}"></td>
+					<td th:text="${ad.name}"></td>
+					<td>
+						<form
+							th:action="@{/admin/ads/{id}/approve(id=${ad.id})}"
+							method="post"
+						>
+							<button type="submit">批准</button>
+						</form>
+						<form
+							th:action="@{/admin/ads/{id}/reject(id=${ad.id})}"
+							method="post"
+						>
+							<label>
+								拒绝原因
+								<input
+									type="text"
+									name="reason"
+									placeholder="请输入拒绝原因"
+									maxlength="255"
+									required
+								/>
+							</label>
+							<button type="submit">拒绝</button>
+						</form>
+					</td>
+				</tr>
+			</tbody>
+		</table>
+	</body>
+</html>

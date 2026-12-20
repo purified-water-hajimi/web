@@ -1,5 +1,50 @@
 # 更新日志
 
+## 12.20
+
+- **固化分层约束和自动验收流程。**
+
+  - **对应文件** `AGENTS.md`、`README.md`、`.github/pull_request_template.md`、`check-ad.ps1` 和 `.github/workflows/ad-check.yml`。
+  - **技术与设计** 用同一份 PowerShell 脚本执行本地与 GitHub Actions 检查。通过随机回环端口连接临时 MySQL，按顺序加载建表、演示数据和字段变更脚本。每次检查从空库开始，结束后释放临时容器。
+  - **验证结果** 本地隔离环境中 24 个测试通过。独立反例验证了 Web 层直接导入 Repository 时，脚本会在启动数据库前中止。浏览器交互和任务验收条件保留人工复核。
+
+- **分批整理审核和商家提交代码，保留原有接口。**
+
+  - **对应文件** `AdminAdController.java`、`AdReviewService.java`、`AdvertiserAdService.java`、`ad-submission.js`。
+  - **技术与设计** 内部变量改为 `reviewSvc`、`adRepo`、`submitBtn` 等简写。五个业务接口和表单参数保持兼容。统一 Java 缩进，移除无效导入和项目模板注释。
+  - **版本管理** 在功能分支保存拒绝操作和测试，在独立分支分六批提交。每批修改后都执行测试，便于定位回归并单独回退。
+
+- **统一广告状态和页面数据结构。**
+
+  - **对应文件** `AdStatus.java`、`Ad.java`、`AdRepository.java`、`AdRow.java`、`PendingAd.java`。
+  - **技术与设计** 使用共享枚举和 Hibernate 字符串映射兼容现有 MySQL 字段。通过 Java record 明确商家列表和待审核列表各自需要的数据。
+  - **答辩要点** 审核更新同时检查编号和待审核状态。重复审核时受影响行数为零，保留第一次审核的结果和原因。
+
+- **完善表单错误反馈，增加回归测试。**
+
+  - **对应文件** `AdvertiserAdController.java`、`AdFixture.java`、`AdReviewServiceTest.java`、`AdminAdControllerTest.java`、`AdvertiserAdControllerTest.java`。
+  - **技术与设计** 缺失或非数字预算返回原表单并提示原因。拒绝原因与浏览器输入框统一按 UTF-16 长度限制。MockMvc 分别检查缺少 CSRF 令牌和模拟商家角色越权。商家列表仍使用演示商家编号。
+  - **验证结果** 在独立目录从提交 `9cf5366` 全新编译，连接本机 Docker 中的开发数据库，24 个测试全部通过。测试前后广告均为 9 条，未发现测试广告残留。另用 Node 模拟图片加载失败、超时、地址变化和重复提交。
+
+## 12.09
+
+- **实现只批准待审核广告的规则。**
+
+  - **对应文件** `AdRepository.java`、`AdReviewService.java`。
+  - **技术与设计** Repository 用 Spring Data JPA 的 `@Query`、`@Modifying` 和 `@Transactional` 执行 JPQL 更新。更新语句同时匹配广告 ID 和 `PENDING` 状态，再把状态改为 `APPROVED`。Service 将更新行数转为批准成功或失败。
+  - **答辩要点** 第一次批准改变状态。重复批准时，原记录已不满足更新条件，因此更新 `0` 行。状态条件放在更新语句里，可以让数据库在同一次操作中判断并修改记录。
+
+- **新增审核集成测试，排查测试运行中的环境和目录问题。**
+
+  - **对应文件** `AdReviewServiceTest.java`、`ad-platform/demo/pom.xml` 和 `compose.yaml`。
+  - **技术与设计** 用 `@SpringBootTest` 加载真实的 Service 和 Repository。测试通过 `JdbcTemplate` 插入并查询一条独立的测试广告，结束时回滚数据。启动容器后让测试连接本地 MySQL，用 Maven 的 `-f` 指定广告平台的 POM，并把测试类放到 `src/test/java`，让 Maven 在测试编译阶段加载 JUnit 和 Spring Boot 测试库。
+  - **验证与展示** 第一次批准返回成功，数据库状态为 `APPROVED`，第二次批准返回失败。测试输出为 `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0`。
+
+- **使用功能分支和 PR 合入审核改动。**
+
+  - **对应文件** 审核 Repository、Service 和集成测试。
+  - **版本管理** 先用 Git stash 保存审核练习中的改动，再切到 `feature/ad-review` 恢复它们。将这三个文件提交为 `b71b9f2`，推送分支并通过 PR #1 合入 `main`。合并提交是 `477718f`，本地 `main` 已同步到同一提交。
+
 ## 12.05
 
 - **搭建广告平台的 MySQL 开发环境。**

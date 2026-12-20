@@ -1,12 +1,18 @@
 package com.example.adplatform.persistence;
 
+import java.math.BigDecimal;
+
+import com.example.adplatform.domain.AdStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.math.BigDecimal;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "ads")
@@ -22,34 +28,44 @@ public class Ad {
     @Column(nullable = false, length = 120)
     private String name;
 
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 16)
-    private String status;
+    private AdStatus status;
 
     @Column(name = "rejection_reason", length = 255)
     private String rejectionReason;
 
     @Column(name = "creative_url", length = 500)
-    private String creativeUrl;
+    private String imgUrl;
 
     @Column(name = "budget_amount", precision = 12, scale = 2)
-    private BigDecimal budgetAmount;
+    private BigDecimal budget;
 
     protected Ad() {
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getRejectionReason() {
+        return rejectionReason;
     }
 
     public String getName() {
         return name;
     }
 
-    public String getStatus() {
+    public AdStatus getStatus() {
         return status;
     }
 
-    public Ad(long merchantId, String name, String creativeUrl, BigDecimal budgetAmount) {
+    public Ad(long merchantId, String name, String imgUrl, BigDecimal budget) {
         this.merchantId = merchantId;
         this.name = name;
-        this.creativeUrl = creativeUrl;
-        this.budgetAmount = budgetAmount;
-        this.status = "PENDING";
+        this.imgUrl = imgUrl;
+        this.budget = budget;
+        this.status = AdStatus.PENDING;
     }
 }

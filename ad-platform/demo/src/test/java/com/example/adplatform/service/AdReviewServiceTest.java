@@ -1,7 +1,7 @@
 package com.example.adplatform.service;
 
-import java.util.UUID;
-
+import com.example.adplatform.AdFixture;
+import com.example.adplatform.persistence.AdRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,27 +17,58 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AdReviewServiceTest {
 
     @Autowired
-    private AdReviewService adReviewService;
+    private AdReviewService reviewSvc;
 
     @Autowired
-    private JdbcTemplate jdbcTemplate;
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private AdRepository ads;
 
     @Test
     void approvesPendingAdOnlyOnce() {
-        String adName = "approval-test-" + UUID.randomUUID();
-        jdbcTemplate.update(
-                "INSERT INTO ads (merchant_id, name, status) VALUES (?, ?, ?)",
-                1L, adName, "PENDING");
+        long adId = insertPendingAd();
 
-        Long adId = jdbcTemplate.queryForObject(
-                "SELECT id FROM ads WHERE name = ?", Long.class, adName);
+        assertTrue(reviewSvc.approve(adId));
 
-        assertTrue(adReviewService.approve(adId));
-
-        String status = jdbcTemplate.queryForObject(
+        String status = jdbc.queryForObject(
                 "SELECT status FROM ads WHERE id = ?", String.class, adId);
         assertEquals("APPROVED", status);
 
-        assertFalse(adReviewService.approve(adId));
+        assertFalse(reviewSvc.approve(adId));
+        assertFalse(reviewSvc.reject(adId, "重复审核"));
+    }
+
+    @Test
+    void rejectsPendingAdAndKeepsFirstReason() {
+        long adId = insertPendingAd();
+
+        assertTrue(reviewSvc.reject(adId, "  图片未显示完整商品  "));
+        assertFalse(reviewSvc.reject(adId, "另一条原因"));
+        assertFalse(reviewSvc.approve(adId));
+
+        assertEquals("REJECTED", jdbc.queryForObject(
+                "SELECT status FROM ads WHERE id = ?", String.class, adId));
+        assertEquals("图片未显示完整商品", jdbc.queryForObject(
+                "SELECT rejection_reason FROM ads WHERE id = ?", String.class, adId));
+    }
+
+    @Test
+    void approvedAdDisappearsFromPendingList() {
+        long adId = insertPendingAd();
+        String name = jdbc.queryForObject(
+                "SELECT name FROM ads WHERE id = ?", String.class, adId);
+
+        assertTrue(reviewSvc.findPendingAds().stream()
+                .anyMatch(ad -> ad.name().equals(name)));
+
+        assertTrue(reviewSvc.approve(adId));
+
+        assertFalse(reviewSvc.findPendingAds().stream()
+                .anyMatch(ad -> ad.name().equals(name)));
+    }
+
+    private long insertPendingAd() {
+        return AdFixture.pending(ads, 1L).getId();
     }
 }
