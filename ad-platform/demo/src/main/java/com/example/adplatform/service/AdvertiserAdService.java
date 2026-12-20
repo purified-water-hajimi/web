@@ -7,8 +7,6 @@ import java.util.List;
 
 import com.example.adplatform.persistence.Ad;
 import com.example.adplatform.persistence.AdRepository;
-import com.example.adplatform.service.AdvertiserAdService.AdStatus;
-
 import org.springframework.stereotype.Service;
 
 @Service

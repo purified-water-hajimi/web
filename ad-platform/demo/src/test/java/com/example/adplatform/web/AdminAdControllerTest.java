@@ -38,10 +38,17 @@ class AdminAdControllerTest {
 
     private static final String PENDING = "/admin/ads/pending";
 
-    @Autowired private MockMvc mvc;
-    @Autowired private AdRepository ads;
-    @Autowired private EntityManager em;
-    @Autowired private SecurityProperties security;
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private AdRepository ads;
+
+    @Autowired
+    private EntityManager em;
+
+    @Autowired
+    private SecurityProperties security;
 
     private final MockHttpSession session = new MockHttpSession();
     private final HttpHeaders auth = new HttpHeaders();
