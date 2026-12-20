@@ -82,7 +82,7 @@
 				<tr th:each="ad : ${ads}">
 					<td th:text="${ad.name()}"></td>
 					<td th:text="${ad.status().label()}"></td>
-					<td th:text="${ad.rejectionReason() ?: '—'}"></td>
+					<td th:text="${ad.reason() ?: '—'}"></td>
 				</tr>
 			</tbody>
 		</table>

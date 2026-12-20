@@ -30,18 +30,7 @@ public class AdvertiserAdService {
                     DEMO_MID, status);
         }
 
-        return ads.stream()
-                .map(ad -> {
-                    AdStatus adStatus = ad.getStatus();
-                    String reason = adStatus == AdStatus.REJECTED
-                            ? ad.getRejectionReason()
-                            : null;
-                    return new AdRow(ad.getName(), adStatus, reason);
-                })
-                .toList();
-    }
-
-    public record AdRow(String name, AdStatus status, String rejectionReason) {
+        return ads.stream().map(AdRow::from).toList();
     }
 
     public void submitAd(String name, String imgUrl, BigDecimal budget) {

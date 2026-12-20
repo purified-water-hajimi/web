@@ -55,12 +55,12 @@ class AdReviewServiceTest {
                 "SELECT name FROM ads WHERE id = ?", String.class, adId);
 
         assertTrue(reviewSvc.findPendingAds().stream()
-                .anyMatch(ad -> ad.getName().equals(name)));
+                .anyMatch(ad -> ad.name().equals(name)));
 
         assertTrue(reviewSvc.approve(adId));
 
         assertFalse(reviewSvc.findPendingAds().stream()
-                .anyMatch(ad -> ad.getName().equals(name)));
+                .anyMatch(ad -> ad.name().equals(name)));
     }
 
     private long insertPendingAd() {
