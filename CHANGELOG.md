@@ -1,5 +1,25 @@
 # 更新日志
 
+## 12.20
+
+- **分批整理审核和商家提交代码，保留原有接口。**
+
+  - **对应文件** `AdminAdController.java`、`AdReviewService.java`、`AdvertiserAdService.java`、`ad-submission.js`。
+  - **技术与设计** 内部变量改为 `reviewSvc`、`adRepo`、`submitBtn` 等简写。五个业务接口和表单参数保持兼容。统一 Java 缩进，移除无效导入和项目模板注释。
+  - **版本管理** 在功能分支保存拒绝操作和测试，在独立分支分六批提交。每批修改后都执行测试，便于定位回归并单独回退。
+
+- **统一广告状态和页面数据结构。**
+
+  - **对应文件** `AdStatus.java`、`Ad.java`、`AdRepository.java`、`AdRow.java`、`PendingAd.java`。
+  - **技术与设计** 使用共享枚举和 Hibernate 字符串映射兼容现有 MySQL 字段。通过 Java record 明确商家列表和待审核列表各自需要的数据。
+  - **答辩要点** 审核更新同时检查编号和待审核状态。重复审核时受影响行数为零，保留第一次审核的结果和原因。
+
+- **完善表单错误反馈，增加回归测试。**
+
+  - **对应文件** `AdvertiserAdController.java`、`AdFixture.java`、`AdReviewServiceTest.java`、`AdminAdControllerTest.java`、`AdvertiserAdControllerTest.java`。
+  - **技术与设计** 缺失或非数字预算返回原表单并提示原因。拒绝原因与浏览器输入框统一按 UTF-16 长度限制。MockMvc 分别检查缺少 CSRF 令牌和模拟商家角色越权。商家列表仍使用演示商家编号。
+  - **验证结果** 在独立目录从提交 `9cf5366` 全新编译，连接本机 Docker 中的开发数据库，24 个测试全部通过。测试前后广告均为 9 条，未发现测试广告残留。另用 Node 模拟图片加载失败、超时、地址变化和重复提交。
+
 ## 12.09
 
 - **实现只批准待审核广告的规则。**
