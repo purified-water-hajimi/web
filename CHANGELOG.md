@@ -14,6 +14,12 @@
   - **技术与设计** 用同一份 PowerShell 脚本执行本地与 GitHub Actions 检查。通过随机回环端口连接临时 MySQL，按顺序加载建表、演示数据和字段变更脚本。每次检查从空库开始，结束后释放临时容器。
   - **验证结果** 本地隔离环境中 24 个测试通过。独立反例验证了 Web 层直接导入 Repository 时，脚本会在启动数据库前中止。浏览器交互和任务验收条件保留人工复核。
 
+- **按职责整理广告平台的 Java 包，保留现有接口。**
+
+  - **对应文件** 两个 Controller 和对应的 MockMvc 测试移入 `controller/`，`Ad.java` 和 `AdRepository.java` 分别移入 `entity/` 与 `repository/`，`AdRow.java` 和 `PendingAd.java` 移入 `dto/`。同步更新 `AGENTS.md` 与 `check-ad.ps1`。
+  - **技术与设计** 由 `AdvertiserAdService.toRow()` 将数据库实体转换为页面数据，DTO 只保留展示字段。共享的广告审核状态仍由 `domain/AdStatus.java` 定义。保留 Spring Boot 启动类和根包，页面路径、表结构与审核规则不变。
+  - **验证结果** 用临时 MySQL 运行检查，改名前后 JDK 25 均通过 28 个测试，独立导出的 JDK 21 版本也通过 28 个测试。单独构造的 Controller 直接导入 Repository 的示例被分层检查拦截。
+
 - **分批整理审核和商家提交代码，保留原有接口。**
 
   - **对应文件** `AdminAdController.java`、`AdReviewService.java`、`AdvertiserAdService.java`、`ad-submission.js`。
