@@ -2,6 +2,12 @@
 
 ## 12.20
 
+- **新增商家重新提交被拒广告的后端逻辑。**
+
+  - **对应文件** `AdvertiserAdService.java`、`AdRepository.java`、`AdvertiserAdServiceTest.java`。
+  - **技术与设计** 新建和重新提交共用素材地址与预算校验。通过一条 JPQL 更新同时匹配广告编号、演示商家编号和被拒状态，保留原编号与名称，更新素材和预算，清空旧拒绝原因并转回待审核。根据受影响的行数判断是否成功，避免重复点击覆盖第一次提交。
+  - **验证结果** 在独立 MySQL 中用 JdbcTemplate 回查记录。新增 4 个测试，覆盖原记录更新与重复提交、其他商家的广告、待审核及已通过的广告、无效素材地址和预算。全套测试从 24 个增加到 28 个，全部通过。当前商家编号仍为演示值，重新提交的 HTTP 接口和页面尚未接入。
+
 - **固化分层约束和自动验收流程。**
 
   - **对应文件** `AGENTS.md`、`README.md`、`.github/pull_request_template.md`、`check-ad.ps1` 和 `.github/workflows/ad-check.yml`。
