@@ -2,6 +2,12 @@
 
 ## 12.20
 
+- **固化分层约束和自动验收流程。**
+
+  - **对应文件** `AGENTS.md`、`README.md`、`.github/pull_request_template.md`、`check-ad.ps1` 和 `.github/workflows/ad-check.yml`。
+  - **技术与设计** 用同一份 PowerShell 脚本执行本地与 GitHub Actions 检查。通过随机回环端口连接临时 MySQL，按顺序加载建表、演示数据和字段变更脚本。每次检查从空库开始，结束后释放临时容器。
+  - **验证结果** 本地隔离环境中 24 个测试通过。独立反例验证了 Web 层直接导入 Repository 时，脚本会在启动数据库前中止。浏览器交互和任务验收条件保留人工复核。
+
 - **分批整理审核和商家提交代码，保留原有接口。**
 
   - **对应文件** `AdminAdController.java`、`AdReviewService.java`、`AdvertiserAdService.java`、`ad-submission.js`。
