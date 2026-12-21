@@ -34,6 +34,23 @@ Windows 用户可以在仓库根目录运行以下启动脚本。
 | 商家广告 | [我的广告](http://localhost:8081/advertiser/ads) 可提交、筛选、查看拒绝原因 |
 | 管理员审核 | [待审核广告](http://localhost:8081/admin/ads/pending) 使用 admin 和本次启动日志里的临时密码登录 |
 
+## 被拒广告重新提交接口
+
+调用 `POST /advertiser/ads/{id}/resubmit`，其中 `{id}` 为原广告编号。按普通表单提交 `creativeUrl`（素材地址）和 `budgetAmount`（元）。页面编辑入口尚未接入。
+
+本地演示时，在启动应用的进程环境中设置非空的 `AD_MERCHANT_PASSWORD`，再启动应用。Spring Security 使用 HTTP Basic 验证演示账号 `merchant`，该账号具有 `ADVERTISER` 角色。未设置密码时不开通此账号。当前仅支持固定的演示商家 1，表单不能指定商家身份。请勿把密码提交到仓库。
+
+列表和创建广告仍允许匿名访问。两个 POST 都需要 CSRF 令牌。先访问 `GET /advertiser/ads`，保留会话 Cookie，提交时携带页面表单中的 `_csrf` 隐藏字段。自动化示例见 [AdvertiserAdControllerTest](ad-platform/demo/src/test/java/com/example/adplatform/controller/AdvertiserAdControllerTest.java)。
+
+| 重新提交的结果 | HTTP 响应 |
+| --- | --- |
+| 本商家的被拒广告修改成功 | 302，跳转到 `/advertiser/ads?status=PENDING` |
+| 素材地址或预算无效 | 400，返回广告列表视图，Model 保留错误和输入供编辑页使用 |
+| 令牌有效但缺少身份认证 | 401 |
+| 角色不符、缺少有效令牌、广告不存在或不属于当前商家 | 403 |
+| 已认证的商家使用 GET 执行重新提交 | 405 |
+| 本商家广告已不处于被拒状态，且提交内容有效 | 409 |
+
 ## 手动验收
 
 1. 提交有效广告，确认状态为待审核。尝试无效图片、空名称和非正预算，确认提示清楚且不新增记录。
