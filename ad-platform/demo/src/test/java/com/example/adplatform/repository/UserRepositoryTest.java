@@ -7,9 +7,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.transaction.annotation.Transactional;
 
+import static com.example.adplatform.repository.UserFixture.addUser;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -18,9 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest
 @Transactional
 class UserRepositoryTest {
-
-    private static final String HASH = PasswordEncoderFactories.createDelegatingPasswordEncoder()
-            .encode(UUID.randomUUID().toString());
 
     @Autowired
     private UserRepository userRepo;
@@ -35,8 +32,8 @@ class UserRepositoryTest {
 
     @Test
     void findsMatchingMerchant() {
-        addUser(login + "-a", "ADVERTISER", 1L);
-        addUser(login, "ADVERTISER", 2L);
+        addUser(jdbc, login + "-a", "ADVERTISER", 1L);
+        addUser(jdbc, login, "ADVERTISER", 2L);
 
         var user = userRepo.findByUsername(login).orElseThrow();
         em.clear();
@@ -49,7 +46,7 @@ class UserRepositoryTest {
 
     @Test
     void findsAdminWithoutMember() {
-        addUser(login, "ADMIN", null);
+        addUser(jdbc, login, "ADMIN", null);
 
         var user = userRepo.findByUsername(login).orElseThrow();
         em.clear();
@@ -60,7 +57,7 @@ class UserRepositoryTest {
 
     @Test
     void returnsDisabledAccount() {
-        addUser(login, "ADVERTISER", 1L);
+        addUser(jdbc, login, "ADVERTISER", 1L);
         jdbc.update("UPDATE platform_users SET enabled = 0 WHERE username = ?", login);
 
         var user = userRepo.findByUsername(login).orElseThrow();
@@ -70,15 +67,8 @@ class UserRepositoryTest {
 
     @Test
     void returnsEmptyWhenMissing() {
-        addUser(login + "-other", "ADMIN", null);
+        addUser(jdbc, login + "-other", "ADMIN", null);
 
         assertTrue(userRepo.findByUsername(login).isEmpty());
-    }
-
-    private void addUser(String name, String role, Long memberId) {
-        jdbc.update("""
-                INSERT INTO platform_users (username, password_hash, role_code, member_id)
-                VALUES (?, ?, ?, ?)
-                """, name, HASH, role, memberId);
     }
 }

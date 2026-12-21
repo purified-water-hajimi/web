@@ -11,9 +11,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.transaction.annotation.Transactional;
 
+import static com.example.adplatform.repository.UserFixture.addUser;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -27,9 +27,6 @@ class AccountSchemaTest {
 
     private static final int CHECK_FAILED = 3819;
     private static final int BAD_REFERENCE = 1452;
-    private static final String HASH = PasswordEncoderFactories.createDelegatingPasswordEncoder()
-            .encode(UUID.randomUUID().toString());
-
     @Autowired
     private JdbcTemplate jdbc;
 
@@ -40,10 +37,10 @@ class AccountSchemaTest {
 
     @Test
     void readsAdminWithoutMember() {
-        addUser(login, "ADMIN", null);
+        addUser(jdbc, login, "ADMIN", null);
         var user = readUser();
         assertEquals(login, user.getUsername());
-        assertEquals(HASH, user.getPasswordHash());
+        assertEquals(UserFixture.HASH, user.getPasswordHash());
         assertEquals("ADMIN", user.getRole().getCode());
         assertEquals("系统管理员", user.getRole().getName());
         assertNull(user.getMember());
@@ -52,7 +49,7 @@ class AccountSchemaTest {
     @Test
     void readsDisabledShopAccount() {
         long shopId = addMember("ADVERTISER");
-        addUser(login, "ADVERTISER", shopId);
+        addUser(jdbc, login, "ADVERTISER", shopId);
         jdbc.update("UPDATE platform_users SET enabled = 0 WHERE username = ?", login);
         var user = readUser();
         assertFalse(user.isEnabled());
@@ -65,7 +62,7 @@ class AccountSchemaTest {
     @Test
     void readsDisabledMediaMember() {
         long mediaId = addMember("PUBLISHER");
-        addUser(login, "PUBLISHER", mediaId);
+        addUser(jdbc, login, "PUBLISHER", mediaId);
         jdbc.update("UPDATE platform_members SET enabled = 0 WHERE id = ?", mediaId);
         var user = readUser();
         assertTrue(user.isEnabled());
@@ -81,7 +78,7 @@ class AccountSchemaTest {
 
     @Test
     void allowsAdminWithoutMember() {
-        addUser(login, "ADMIN", null);
+        addUser(jdbc, login, "ADMIN", null);
         assertEquals(1, jdbc.queryForObject("""
                 SELECT COUNT(*) FROM platform_users
                 WHERE username = ? AND enabled = 1 AND member_id IS NULL
@@ -91,8 +88,8 @@ class AccountSchemaTest {
     @Test
     void allowsTwoUsersInOneShop() {
         long shopId = addMember("ADVERTISER");
-        addUser(login, "ADVERTISER", shopId);
-        addUser(login + "-b", "ADVERTISER", shopId);
+        addUser(jdbc, login, "ADVERTISER", shopId);
+        addUser(jdbc, login + "-b", "ADVERTISER", shopId);
         jdbc.update("UPDATE platform_users SET enabled = 0 WHERE username = ?", login);
         assertEquals(1, jdbc.queryForObject("""
                 SELECT COUNT(*) FROM platform_users u
@@ -103,8 +100,8 @@ class AccountSchemaTest {
 
     @Test
     void enforcesUniqueLogin() {
-        addUser(login, "ADMIN", null);
-        assertThrows(DuplicateKeyException.class, () -> addUser(login, "ADVERTISER", 1L));
+        addUser(jdbc, login, "ADMIN", null);
+        assertThrows(DuplicateKeyException.class, () -> addUser(jdbc, login, "ADVERTISER", 1L));
     }
 
     @Test
@@ -119,7 +116,7 @@ class AccountSchemaTest {
         long mediaId = addMember("PUBLISHER");
         assertRejected("ADVERTISER", mediaId, BAD_REFERENCE);
         assertRejected("PUBLISHER", 1L, BAD_REFERENCE);
-        addUser(login, "PUBLISHER", mediaId);
+        addUser(jdbc, login, "PUBLISHER", mediaId);
     }
 
     @Test
@@ -133,15 +130,8 @@ class AccountSchemaTest {
         return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
     }
 
-    private void addUser(String name, String role, Long memberId) {
-        jdbc.update("""
-                INSERT INTO platform_users (username, password_hash, role_code, member_id)
-                VALUES (?, ?, ?, ?)
-                """, name, HASH, role, memberId);
-    }
-
     private void assertRejected(String role, Long memberId, int code) {
-        var error = assertThrows(DataAccessException.class, () -> addUser(login, role, memberId));
+        var error = assertThrows(DataAccessException.class, () -> addUser(jdbc, login, role, memberId));
         var cause = assertInstanceOf(SQLException.class, error.getMostSpecificCause());
         assertEquals(code, cause.getErrorCode());
     }
