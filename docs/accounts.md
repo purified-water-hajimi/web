@@ -66,6 +66,26 @@ erDiagram
 
 查询账号时通常不需要反向列出该会员的全部员工，因此会员和角色中没有账号集合。两处关联均指定 `LAZY`，建议 Hibernate 按需加载。后续登录查询应在事务中读取所需数据，避免把实体交给页面延迟取值。密码哈希只供认证使用，不应放进页面模型或日志。
 
+## 按用户名查账号
+
+[UserRepository.java](../ad-platform/demo/src/main/java/com/example/adplatform/repository/UserRepository.java) 只提供 `findByUsername(String username)`。它继承 `Repository<PlatformUser, Long>`，指明实体和主键类型。当前使用场景只读账号，因此接口没有额外开放保存、删除等方法。
+
+Spring Data JPA 为接口创建代理对象。调用方法时，代理使用从方法名推导出的查询。`findBy` 后的 `Username` 对应 Java 属性 `username`。Hibernate 根据实体映射生成 SQL，再通过 JDBC 把参数传给 MySQL。数据库的用户名唯一索引保证最多命中一行，返回值 `Optional<PlatformUser>` 用来表示一个账号或空结果。
+
+登录需要同时读取角色、会员及各自的状态。方法上的 `@EntityGraph` 指定本次加载 `role` 和 `member`，保留其他场景的延迟加载设置。本次 MySQL 测试观察到以下查询结构，简化了列名和别名。
+
+```sql
+SELECT u.username, u.enabled, r.code, m.id, m.enabled
+FROM platform_users u
+LEFT JOIN platform_members m ON m.id = u.member_id
+JOIN platform_roles r ON r.code = u.role_code
+WHERE u.username = ?
+```
+
+管理员没有所属会员，`LEFT JOIN` 仍保留账号行。问号代表绑定的用户名。具体 SQL 由 Hibernate 决定，加载要求由实体图指定。查到停用账号时保留它的状态，是否允许登录由后续认证逻辑决定。目前网站仍使用内存登录。
+
+[UserRepositoryTest.java](../ad-platform/demo/src/test/java/com/example/adplatform/repository/UserRepositoryTest.java) 验证两个相似用户名能区分、管理员无会员、停用账号可读、未知用户名返回空结果。前两项在读取关联字段前调用 `em.clear()`，使已查出的对象脱离当前持久化上下文，避免测试因会话内还能补查数据而误判通过。
+
 ## 初始化和升级
 
 [004_platform_accounts.sql](../ad-platform/demo/db/004_platform_accounts.sql) 建立三张表、三种角色和两个演示商家，沿用编号 1 和 2。不会生成默认登录账号或密码。现有登录仍由 `MerchantAccounts` 和 Spring Security 在内存中处理。

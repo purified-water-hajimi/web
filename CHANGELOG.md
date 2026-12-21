@@ -2,6 +2,12 @@
 
 ## 12.21
 
+- **新增按用户名读取账号、角色和会员的查询。**
+
+  - **对应文件** `UserRepository.java` 提供账号查询，`UserRepositoryTest.java` 验证查询结果，`docs/accounts.md` 记录方法名和 SQL 的对应关系。两组测试通过 `UserFixture.java` 共用创建账号的逻辑，`AccountSchemaTest.java` 继续覆盖表约束和实体映射。
+  - **技术与设计** Spring Data JPA 从 `findByUsername` 推导查询条件，用 `Optional` 表达查无此人。本次查询通过 `@EntityGraph` 加载角色和会员，账号停用状态留给后续认证逻辑判断。接口只开放按用户名查询。
+  - **验收** 在隔离 MySQL 中验证相似用户名、无会员的管理员、停用账号及不存在的用户名。Hibernate 日志显示按用户名绑定参数，左连接会员表，保留没有会员的管理员。Java 21 和 25 下均通过全部 56 项测试，原有 52 项无回归。网站登录方式未变。
+
 - **将账号、角色和会员三张表映射成 Java 实体。**
 
   - **对应文件** `PlatformUser.java`、`PlatformRole.java`、`PlatformMember.java`、`AccountSchemaTest.java`、`docs/accounts.md` 和 `README.md`。现有登录仍使用内存账号。
