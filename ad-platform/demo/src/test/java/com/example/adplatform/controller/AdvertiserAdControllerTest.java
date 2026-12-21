@@ -41,10 +41,12 @@ class AdvertiserAdControllerTest {
     private static final String IMG = "https://example.org/shoe.jpg";
     private static final String NEW_IMG = "https://example.org/new.jpg";
     private static final String MERCHANT_PWD = UUID.randomUUID().toString();
+    private static final String SECOND_PWD = UUID.randomUUID().toString();
 
     @DynamicPropertySource
     static void merchantConfig(DynamicPropertyRegistry props) {
         props.add("ad.merchant.password", () -> MERCHANT_PWD);
+        props.add("ad.second.password", () -> SECOND_PWD);
     }
 
     @Autowired
@@ -64,13 +66,15 @@ class AdvertiserAdControllerTest {
 
     private final MockHttpSession session = new MockHttpSession();
     private final HttpHeaders auth = new HttpHeaders();
+    private final HttpHeaders second = new HttpHeaders();
     private CsrfToken csrf;
     private final String name = "submit-" + UUID.randomUUID();
 
     @BeforeEach
     void setUp() throws Exception {
         auth.setBasicAuth("merchant", MERCHANT_PWD);
-        var page = mvc.perform(get(LIST).session(session))
+        second.setBasicAuth("merchant-b", SECOND_PWD);
+        var page = mvc.perform(get(LIST).session(session).headers(auth))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
                 .andReturn();
@@ -87,7 +91,7 @@ class AdvertiserAdControllerTest {
                 WHERE name = ? AND merchant_id = 1 AND status = 'PENDING' AND creative_url = ?
                 """, BigDecimal.class, name, IMG);
         assertEquals(new BigDecimal("12.50"), budget);
-        mvc.perform(get(LIST).param("status", "PENDING"))
+        mvc.perform(get(LIST).headers(auth).param("status", "PENDING"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(name)));
     }
@@ -101,11 +105,59 @@ class AdvertiserAdControllerTest {
         ads.rejectPendingAd(other.getId(), "原因二");
         em.clear();
 
-        mvc.perform(get(LIST).param("status", "REJECTED"))
+        mvc.perform(get(LIST).headers(auth).param("status", "REJECTED"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(own.getName())))
                 .andExpect(content().string(not(containsString(other.getName()))))
                 .andExpect(content().string(not(containsString(pending.getName()))));
+        mvc.perform(get(LIST).headers(second).param("status", "REJECTED").param("merchantId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(other.getName())))
+                .andExpect(content().string(not(containsString(own.getName()))));
+    }
+
+    @Test
+    void protectsMerchantList() throws Exception {
+        var admin = new HttpHeaders();
+        admin.setBasicAuth("admin", security.getUser().getPassword());
+        mvc.perform(get(LIST)).andExpect(status().isUnauthorized());
+        mvc.perform(get(LIST).headers(admin)).andExpect(status().isForbidden());
+        mvc.perform(postForm(LIST).param("name", name).param("creativeUrl", IMG)
+                        .param("budgetAmount", "10"))
+                .andExpect(status().isUnauthorized());
+        assertNotSaved();
+    }
+
+    @Test
+    void assignsOwnerFromLogin() throws Exception {
+        mvc.perform(postForm(LIST).headers(second).param("merchantId", "1")
+                        .param("name", name).param("creativeUrl", IMG).param("budgetAmount", "10"))
+                .andExpect(status().isFound());
+        assertEquals(2L, jdbc.queryForObject("SELECT merchant_id FROM ads WHERE name = ?",
+                Long.class, name));
+        mvc.perform(get(LIST).headers(auth))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(name))));
+        mvc.perform(get(LIST).headers(second))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(name)));
+    }
+
+    @Test
+    void limitsSecondMerchant() throws Exception {
+        long first = rejected(1L);
+        long own = rejected(2L);
+        mvc.perform(get(LIST + "/" + first + "/edit").headers(second))
+                .andExpect(status().isForbidden());
+        mvc.perform(resubmit(first, NEW_IMG, "20").headers(second).param("merchantId", "1"))
+                .andExpect(status().isForbidden());
+        assertRejected(first);
+        mvc.perform(get(LIST + "/" + own + "/edit").headers(second))
+                .andExpect(status().isOk());
+        mvc.perform(resubmit(own, NEW_IMG, "20").headers(second))
+                .andExpect(redirectedUrl(LIST + "?status=PENDING"));
+        assertEquals("PENDING", jdbc.queryForObject(
+                "SELECT status FROM ads WHERE id = ? AND merchant_id = 2", String.class, own));
     }
 
     @ParameterizedTest
@@ -120,7 +172,7 @@ class AdvertiserAdControllerTest {
 
     @Test
     void requiresBudget() throws Exception {
-        mvc.perform(postForm(LIST).param("name", name).param("creativeUrl", IMG))
+        mvc.perform(postForm(LIST).headers(auth).param("name", name).param("creativeUrl", IMG))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("请填写预算")))
                 .andExpect(model().attribute("submittedName", name));
@@ -138,7 +190,7 @@ class AdvertiserAdControllerTest {
 
     @Test
     void requiresName() throws Exception {
-        mvc.perform(postForm(LIST).param("creativeUrl", IMG).param("budgetAmount", "1"))
+        mvc.perform(postForm(LIST).headers(auth).param("creativeUrl", IMG).param("budgetAmount", "1"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("广告名称应为")));
     }
@@ -161,7 +213,7 @@ class AdvertiserAdControllerTest {
         long approved = AdFixture.pending(ads, 1L).getId();
         assertEquals(1, ads.approvePendingAd(approved));
         em.clear();
-        mvc.perform(get(LIST))
+        mvc.perform(get(LIST).headers(auth))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(LIST + "/" + own + "/edit")))
                 .andExpect(content().string(not(containsString(LIST + "/" + other + "/edit"))))
@@ -209,7 +261,7 @@ class AdvertiserAdControllerTest {
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl(LIST + "?status=PENDING"))
                 .andExpect(flash().attribute("savedId", id));
-        mvc.perform(get(LIST + "?status=PENDING").session(session))
+        mvc.perform(get(LIST + "?status=PENDING").session(session).headers(auth))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("广告 #" + id + " 已重新提交")))
                 .andExpect(content().string(not(containsString(LIST + "/" + id + "/edit"))));
@@ -242,7 +294,7 @@ class AdvertiserAdControllerTest {
 
     @Test
     void protectsNewSubmission() throws Exception {
-        mvc.perform(post(LIST).param("name", name)
+        mvc.perform(post(LIST).headers(auth).param("name", name)
                         .param("creativeUrl", IMG).param("budgetAmount", "25"))
                 .andExpect(status().isForbidden());
         assertNotSaved();
@@ -325,7 +377,7 @@ class AdvertiserAdControllerTest {
     }
 
     private MockHttpServletRequestBuilder form(String url, String budget) {
-        return postForm(LIST).param("name", name)
+        return postForm(LIST).headers(auth).param("name", name)
                 .param("creativeUrl", url).param("budgetAmount", budget);
     }
 

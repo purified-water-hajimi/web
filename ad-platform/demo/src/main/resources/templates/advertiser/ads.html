@@ -16,7 +16,7 @@
             </svg>
             广告投放平台
         </a>
-        <span>商家工作台</span>
+        <span th:text="${merchantName}">演示模式</span>
     </header>
     <main th:classappend="${editing} ? 'editing'">
         <a class="back" th:if="${editing}" th:href="@{/advertiser/ads(status='REJECTED')}">‹ 返回被拒广告</a>
