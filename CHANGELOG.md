@@ -2,6 +2,16 @@
 
 ## 12.21
 
+- **商家可以在广告列表中修改被拒广告并重新提交。**
+
+  - **页面和交互** `ads.html` 复用创建与编辑表单，`ads.css` 适配宽屏和手机。编辑时展示原名称、拒绝原因和已有素材、预算。输入无效时保留本次输入。成功后重定向到待审核列表并高亮原编号，刷新后提示消失。
+  - **权限和数据** `AdRow.java` 增加编号，公开列表不输出原素材与预算。`SecurityConfig.java` 限制编辑页角色，`AdvertiserAdController.java` 通过 `AdvertiserAdService.java` 和 `AdRepository.java` 读取本商家的被拒广告。`Ad.java` 提供只读访问方法，`AdEdit.java` 传递编辑字段。`start-ad.cmd merchant` 支持启动时输入临时密码。
+  - **验证结果** `AdvertiserAdControllerTest.java` 新增 3 个测试，并加强错误回显及成功跳转断言。JDK 21 与 25 均从原有 37 个用例扩展到 40 个且全部通过。用临时 MySQL 和无头 Chrome 验证登录、取消、错误回显、成功重提、旧编辑链接、新建广告和三种屏幕宽度，图片响应由测试模拟。
+
+- **修复新测试库中演示广告名称和拒绝原因乱码。**
+
+  - **对应文件** `ad-platform/demo/db/002_insert_demo_ads.sql` 在导入前指定连接字符集为 `utf8mb4`。浏览器复测确认“篮球广告”和“图片未显示完整商品”显示正常。该修复作用于后续导入，不改写已有记录。
+
 - **商家可以通过 POST 接口重新提交被拒广告。**
 
   - **对应文件** `AdvertiserAdController.java` 读取广告编号、素材地址和预算，`SecurityConfig.java` 校验角色和 CSRF 令牌，`AdvertiserAdService.java` 与 `AdRepository.java` 校验广告归属。接口约定见 `README.md`。
