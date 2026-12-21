@@ -2,6 +2,12 @@
 
 ## 12.21
 
+- **为广告平台新增用户、角色与会员表，保留当前内存登录。**
+
+  - **对应文件** `004_platform_accounts.sql`、`AccountSchemaTest.java`、`docs/accounts.md` 和 `README.md`。文档包含表关系图和旧库升级方法。
+  - **技术与设计** 账号用于登录，角色区分系统管理员、广告投放商和广告位提供者，会员编号划分数据范围。一个会员可关联多个账号。用唯一索引防止重复用户名，用检查约束和组合外键限制角色与会员归属。不预置密码，不改动广告表。
+  - **验收** 新增 6 个 MySQL 约束测试，完整测试从 43 个增加到 49 个，全部通过。另在临时旧库中验证 5 条广告升级前后完全一致，再次执行 004 后保留已修改的会员名称与停用状态。开发数据库未改动。
+
 - **按登录账号隔离两家演示商户的广告。**
 
   - **实现** `MerchantAccounts.java` 绑定两个内存账号和商家编号，`SecurityConfig.java` 在启用账号后保护商家页面。`AdvertiserAdController.java` 从 Spring Security 提供的 Principal 取得登录身份，`AdvertiserAdService.java` 将对应商家编号用于查询、创建、编辑和条件更新。页面显示登录账号，`start-ad.cmd merchants` 可启用双账号演示。
