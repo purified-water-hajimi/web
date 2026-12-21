@@ -29,7 +29,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(rules -> rules
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/advertiser/ads").permitAll()
-                        .requestMatchers("/advertiser/ads/*/resubmit").hasRole("ADVERTISER")
+                        .requestMatchers("/advertiser/ads/*/edit", "/advertiser/ads/*/resubmit")
+                            .hasRole("ADVERTISER")
                         .anyRequest().denyAll())
                 .httpBasic(Customizer.withDefaults())
                 .build();

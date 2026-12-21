@@ -57,6 +57,14 @@ public class Ad {
         return name;
     }
 
+    public String getImgUrl() {
+        return imgUrl;
+    }
+
+    public BigDecimal getBudget() {
+        return budget;
+    }
+
     public AdStatus getStatus() {
         return status;
     }

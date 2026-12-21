@@ -2,6 +2,7 @@ package com.example.adplatform.repository;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import com.example.adplatform.domain.AdStatus;
 import com.example.adplatform.entity.Ad;
@@ -14,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 public interface AdRepository extends JpaRepository<Ad, Long> {
 
     boolean existsByIdAndMerchantId(long id, long merchantId);
+
+    Optional<Ad> findByIdAndMerchantIdAndStatus(long id, long merchantId, AdStatus status);
 
     List<Ad> findAllByMerchantIdOrderByIdAsc(long merchantId);
 

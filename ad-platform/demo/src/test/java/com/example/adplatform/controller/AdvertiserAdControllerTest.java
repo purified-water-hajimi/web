@@ -154,13 +154,68 @@ class AdvertiserAdControllerTest {
     }
 
     @Test
+    void showsOnlyRejectedLinks() throws Exception {
+        long own = rejected(1L);
+        long other = rejected(2L);
+        long pending = AdFixture.pending(ads, 1L).getId();
+        long approved = AdFixture.pending(ads, 1L).getId();
+        assertEquals(1, ads.approvePendingAd(approved));
+        em.clear();
+        mvc.perform(get(LIST))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(LIST + "/" + own + "/edit")))
+                .andExpect(content().string(not(containsString(LIST + "/" + other + "/edit"))))
+                .andExpect(content().string(not(containsString(LIST + "/" + pending + "/edit"))))
+                .andExpect(content().string(not(containsString(LIST + "/" + approved + "/edit"))))
+                .andExpect(content().string(not(containsString(IMG))));
+    }
+
+    @Test
+    void opensEditForm() throws Exception {
+        long id = rejected(1L);
+        String path = LIST + "/" + id + "/edit";
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).headers(auth))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("图片不完整")))
+                .andExpect(content().string(containsString("action=\"" + LIST + "/" + id + "/resubmit\"")))
+                .andExpect(content().string(containsString("value=\"" + IMG + "\"")))
+                .andExpect(content().string(containsString("value=\"10.00\"")))
+                .andExpect(content().string(containsString("name=\"_csrf\"")))
+                .andExpect(content().string(not(containsString("name=\"name\""))));
+        assertRejected(id);
+    }
+
+    @Test
+    void guardsEditPage() throws Exception {
+        long other = rejected(2L);
+        long pending = AdFixture.pending(ads, 1L).getId();
+        var admin = new HttpHeaders();
+        admin.setBasicAuth("admin", security.getUser().getPassword());
+        mvc.perform(get(LIST + "/" + other + "/edit").headers(auth))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(LIST + "/" + pending + "/edit").headers(admin))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(LIST + "/" + pending + "/edit").headers(auth))
+                .andExpect(status().isConflict())
+                .andExpect(content().string(containsString("审核状态已变化")));
+        assertRejected(other);
+    }
+
+    @Test
     void resubmitsOnce() throws Exception {
         long id = rejected(1L);
         mvc.perform(resubmit(id, NEW_IMG, "25.50").headers(auth))
                 .andExpect(status().isFound())
-                .andExpect(redirectedUrl(LIST + "?status=PENDING"));
+                .andExpect(redirectedUrl(LIST + "?status=PENDING"))
+                .andExpect(flash().attribute("savedId", id));
+        mvc.perform(get(LIST + "?status=PENDING").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("广告 #" + id + " 已重新提交")))
+                .andExpect(content().string(not(containsString(LIST + "/" + id + "/edit"))));
         mvc.perform(resubmit(id, IMG, "1").headers(auth))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(content().string(containsString("审核状态已变化")));
 
         assertEquals(1, jdbc.queryForObject("""
                 SELECT COUNT(*) FROM ads WHERE id = ? AND merchant_id = 1
@@ -236,6 +291,9 @@ class AdvertiserAdControllerTest {
                 .andExpect(model().attribute("resubmitError", containsString("预算格式")))
                 .andExpect(model().attribute("editId", id))
                 .andExpect(model().attribute("editUrl", NEW_IMG))
+                .andExpect(content().string(containsString("预算格式不正确")))
+                .andExpect(content().string(containsString("value=\"abc\"")))
+                .andExpect(content().string(containsString("value=\"" + NEW_IMG + "\"")))
                 .andExpect(model().attribute("editBudget", "abc"));
         mvc.perform(resubmit(id, "bad", "25").headers(auth))
                 .andExpect(status().isBadRequest())

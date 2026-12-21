@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.List;
+import java.util.Optional;
 
 import com.example.adplatform.domain.AdStatus;
+import com.example.adplatform.dto.AdEdit;
 import com.example.adplatform.dto.AdRow;
 import com.example.adplatform.entity.Ad;
 import com.example.adplatform.repository.AdRepository;
@@ -37,7 +39,13 @@ public class AdvertiserAdService {
 
     private static AdRow toRow(Ad ad) {
         String reason = ad.getStatus() == AdStatus.REJECTED ? ad.getRejectionReason() : null;
-        return new AdRow(ad.getName(), ad.getStatus(), reason);
+        return new AdRow(ad.getId(), ad.getName(), ad.getStatus(), reason);
+    }
+
+    public Optional<AdEdit> findRejected(long adId) {
+        return adRepo.findByIdAndMerchantIdAndStatus(adId, DEMO_MID, AdStatus.REJECTED)
+                .map(ad -> new AdEdit(ad.getName(), ad.getRejectionReason(),
+                        ad.getImgUrl(), ad.getBudget()));
     }
 
     public void submitAd(String name, String imgUrl, BigDecimal budget) {
