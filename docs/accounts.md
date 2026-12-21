@@ -53,10 +53,23 @@ erDiagram
 - **角色和数据范围分别判断。** 角色决定能否提交广告，会员编号决定能提交或修改哪家的广告。商家查询应将登录账号的 `member_id` 用于匹配 `ads.merchant_id`，不能用账号本身的 `id`。本次未对旧广告表新增外键。
 - **管理员没有会员归属。** `CHECK` 要求管理员的会员编号为空，商家和媒体的会员编号必填。组合外键同时核对会员编号和角色代码，避免把广告投放商绑定到媒体会员。为此会员表需要对应的唯一索引。当前商家和媒体各有一种业务角色。
 
+## 从数据库的一行到 Java 对象
+
+在 [PlatformUser.java](../ad-platform/demo/src/main/java/com/example/adplatform/entity/PlatformUser.java) 中，`@Table` 指向账号表，`@Id` 标记主键，`@Column` 映射普通字段。Hibernate 可以通过受保护的无参构造方法和字段访问还原对象。当前只提供读取方法，暂不开放修改角色或会员的入口。
+
+| 账号表字段 | Java 访问方式 | 关联规则 |
+| --- | --- | --- |
+| `role_code` | `user.getRole().getCode()` | 指向 [PlatformRole](../ad-platform/demo/src/main/java/com/example/adplatform/entity/PlatformRole.java) 的字符串主键。每个账号都必须有角色 |
+| `member_id` | `user.getMember().getId()` | 指向 [PlatformMember](../ad-platform/demo/src/main/java/com/example/adplatform/entity/PlatformMember.java) 的自增主键。管理员没有会员，先检查归属再取编号 |
+
+两处都是单向的 `@ManyToOne`，多个账号可以指向同一个角色或会员。会员编号已经能唯一定位会员，数据库的组合外键额外校验角色和会员类型是否匹配。无需再将 `role_code` 映射到第二个可写字段。
+
+查询账号时通常不需要反向列出该会员的全部员工，因此会员和角色中没有账号集合。两处关联均指定 `LAZY`，建议 Hibernate 按需加载。后续登录查询应在事务中读取所需数据，避免把实体交给页面延迟取值。密码哈希只供认证使用，不应放进页面模型或日志。
+
 ## 初始化和升级
 
 [004_platform_accounts.sql](../ad-platform/demo/db/004_platform_accounts.sql) 建立三张表、三种角色和两个演示商家，沿用编号 1 和 2。不会生成默认登录账号或密码。现有登录仍由 `MerchantAccounts` 和 Spring Security 在内存中处理。
 
-新库按 001 到 004 的顺序初始化。对于已有 001 到 003 的数据库，先备份并核对商家编号 1 和 2 的归属，再单独执行 004。重复执行 004 会保留同主键的现有记录，不会修复手工改错的表结构。若需回退本阶段应用代码，可暂时保留未被读取的新表，避免丢失后续录入的数据。
+新库按 001 到 004 的顺序初始化。对于已有 001 到 003 的数据库，先备份并核对商家编号 1 和 2 的归属，再单独执行 004。启动前应能查到三张账号表。即使仍使用内存登录，Hibernate 也会在启动时校验实体对应的表结构。重复执行 004 会保留同主键的现有记录，不会修复手工改错的表结构。若需回退本阶段应用代码，可保留新表，避免丢失后续录入的数据。
 
 在根目录运行 `.\check-ad.ps1 -Offline`，脚本会使用独立的 MySQL，加载全部 SQL 并运行 [AccountSchemaTest](../ad-platform/demo/src/test/java/com/example/adplatform/repository/AccountSchemaTest.java)。测试结束后回滚测试记录。检查通过后应看到 `BUILD SUCCESS` 和 `Ad platform checks passed`。

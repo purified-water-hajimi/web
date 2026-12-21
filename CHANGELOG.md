@@ -2,6 +2,12 @@
 
 ## 12.21
 
+- **将账号、角色和会员三张表映射成 Java 实体。**
+
+  - **对应文件** `PlatformUser.java`、`PlatformRole.java`、`PlatformMember.java`、`AccountSchemaTest.java`、`docs/accounts.md` 和 `README.md`。现有登录仍使用内存账号。
+  - **技术与设计** 用 JPA 的 `@ManyToOne` 和 `@JoinColumn` 从账号单向关联角色和会员。每个账号必须有角色，管理员允许无会员。账号和会员各自保留启用状态，方便区分员工离职和整家会员停用。关联按需加载，避免在角色和会员中额外维护账号列表。
+  - **验收** 新增 3 项映射测试，用 JDBC 插入记录，再由 Hibernate 读取管理员、停用的商家账号和所属媒体已停用的账号。Java 21 与 25 下均通过全部 52 项测试。开发库备份后单独执行 004，原有 9 条广告逐条比对一致，只读连接的 Spring 启动校验通过。
+
 - **为广告平台新增用户、角色与会员表，保留当前内存登录。**
 
   - **对应文件** `004_platform_accounts.sql`、`AccountSchemaTest.java`、`docs/accounts.md` 和 `README.md`。文档包含表关系图和旧库升级方法。
