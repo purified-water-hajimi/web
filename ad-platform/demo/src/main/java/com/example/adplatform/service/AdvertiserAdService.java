@@ -49,6 +49,10 @@ public class AdvertiserAdService {
         adRepo.save(new Ad(DEMO_MID, cleanName, cleanUrl, budget));
     }
 
+    public boolean ownsAd(long adId) {
+        return adRepo.existsByIdAndMerchantId(adId, DEMO_MID);
+    }
+
     public boolean resubmitAd(long adId, String imgUrl, BigDecimal budget) {
         String cleanUrl = checkCreative(imgUrl, budget);
         return adRepo.resubmitRejectedAd(adId, DEMO_MID, cleanUrl, budget) == 1;

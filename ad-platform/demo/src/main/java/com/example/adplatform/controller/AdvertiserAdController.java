@@ -5,11 +5,14 @@ import java.math.BigDecimal;
 import com.example.adplatform.domain.AdStatus;
 import com.example.adplatform.service.AdvertiserAdService;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 
 @Controller
 public class AdvertiserAdController {
@@ -45,6 +48,31 @@ public class AdvertiserAdController {
             return renderAds(model, null);
         }
         return "redirect:/advertiser/ads";
+    }
+
+    @PostMapping("/advertiser/ads/{id}/resubmit")
+    public String resubmitAd(
+            @PathVariable("id") long adId,
+            @RequestParam(name = "creativeUrl", defaultValue = "") String imgUrl,
+            @RequestParam(name = "budgetAmount", defaultValue = "") String rawBudget,
+            Model model,
+            HttpServletResponse response) {
+        if (!adService.ownsAd(adId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        try {
+            if (!adService.resubmitAd(adId, imgUrl, parseBudget(rawBudget))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT);
+            }
+        } catch (IllegalArgumentException ex) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            model.addAttribute("resubmitError", ex.getMessage());
+            model.addAttribute("editId", adId);
+            model.addAttribute("editUrl", imgUrl);
+            model.addAttribute("editBudget", rawBudget);
+            return renderAds(model, AdStatus.REJECTED);
+        }
+        return "redirect:/advertiser/ads?status=PENDING";
     }
 
     private static BigDecimal parseBudget(String value) {

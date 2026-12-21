@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 public interface AdRepository extends JpaRepository<Ad, Long> {
 
+    boolean existsByIdAndMerchantId(long id, long merchantId);
+
     List<Ad> findAllByMerchantIdOrderByIdAsc(long merchantId);
 
     List<Ad> findAllByStatusOrderByIdAsc(AdStatus status);
