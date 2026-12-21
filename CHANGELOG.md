@@ -1,12 +1,42 @@
 # 更新日志
 
+## 12.21
+
+- **商家可以在广告列表中修改被拒广告并重新提交。**
+
+  - **页面和交互** `ads.html` 复用创建与编辑表单，`ads.css` 适配宽屏和手机。编辑时展示原名称、拒绝原因和已有素材、预算。输入无效时保留本次输入。成功后重定向到待审核列表并高亮原编号，刷新后提示消失。
+  - **权限和数据** `AdRow.java` 增加编号，公开列表不输出原素材与预算。`SecurityConfig.java` 限制编辑页角色，`AdvertiserAdController.java` 通过 `AdvertiserAdService.java` 和 `AdRepository.java` 读取本商家的被拒广告。`Ad.java` 提供只读访问方法，`AdEdit.java` 传递编辑字段。`start-ad.cmd merchant` 支持启动时输入临时密码。
+  - **验证结果** `AdvertiserAdControllerTest.java` 新增 3 个测试，并加强错误回显及成功跳转断言。JDK 21 与 25 均从原有 37 个用例扩展到 40 个且全部通过。用临时 MySQL 和无头 Chrome 验证登录、取消、错误回显、成功重提、旧编辑链接、新建广告和三种屏幕宽度，图片响应由测试模拟。
+
+- **修复新测试库中演示广告名称和拒绝原因乱码。**
+
+  - **对应文件** `ad-platform/demo/db/002_insert_demo_ads.sql` 在导入前指定连接字符集为 `utf8mb4`。浏览器复测确认“篮球广告”和“图片未显示完整商品”显示正常。该修复作用于后续导入，不改写已有记录。
+
+- **商家可以通过 POST 接口重新提交被拒广告。**
+
+  - **对应文件** `AdvertiserAdController.java` 读取广告编号、素材地址和预算，`SecurityConfig.java` 校验角色和 CSRF 令牌，`AdvertiserAdService.java` 与 `AdRepository.java` 校验广告归属。接口约定见 `README.md`。
+  - **技术与设计** 先校验归属，写库时再次用广告编号、商家编号和被拒状态限制更新。成功后重定向到待审核列表，重复提交返回 409。表单无效时保留输入，其他商家的广告和不存在的广告统一返回 403。演示账号只对应商家 1，编辑按钮和真实多商家登录尚未接入。
+  - **验证结果** `AdvertiserAdControllerTest.java` 新增 9 个测试。MockMvc 从列表页获取会话和令牌，模拟登录及提交，直接查询隔离 MySQL 核对数据。改动前 28 个测试通过，改动后 JDK 25 工作区与 JDK 21 暂存版本均通过 37 个测试，无失败、错误或跳过。
+
 ## 12.20
+
+- **新增商家重新提交被拒广告的后端逻辑。**
+
+  - **对应文件** `AdvertiserAdService.java`、`AdRepository.java`、`AdvertiserAdServiceTest.java`。
+  - **技术与设计** 新建和重新提交共用素材地址与预算校验。通过一条 JPQL 更新同时匹配广告编号、演示商家编号和被拒状态，保留原编号与名称，更新素材和预算，清空旧拒绝原因并转回待审核。根据受影响的行数判断是否成功，避免重复点击覆盖第一次提交。
+  - **验证结果** 在独立 MySQL 中用 JdbcTemplate 回查记录。新增 4 个测试，覆盖原记录更新与重复提交、其他商家的广告、待审核及已通过的广告、无效素材地址和预算。全套测试从 24 个增加到 28 个，全部通过。当前商家编号仍为演示值，重新提交的 HTTP 接口和页面尚未接入。
 
 - **固化分层约束和自动验收流程。**
 
   - **对应文件** `AGENTS.md`、`README.md`、`.github/pull_request_template.md`、`check-ad.ps1` 和 `.github/workflows/ad-check.yml`。
   - **技术与设计** 用同一份 PowerShell 脚本执行本地与 GitHub Actions 检查。通过随机回环端口连接临时 MySQL，按顺序加载建表、演示数据和字段变更脚本。每次检查从空库开始，结束后释放临时容器。
   - **验证结果** 本地隔离环境中 24 个测试通过。独立反例验证了 Web 层直接导入 Repository 时，脚本会在启动数据库前中止。浏览器交互和任务验收条件保留人工复核。
+
+- **按职责整理广告平台的 Java 包，保留现有接口。**
+
+  - **对应文件** 两个 Controller 和对应的 MockMvc 测试移入 `controller/`，`Ad.java` 和 `AdRepository.java` 分别移入 `entity/` 与 `repository/`，`AdRow.java` 和 `PendingAd.java` 移入 `dto/`。同步更新 `AGENTS.md` 与 `check-ad.ps1`。
+  - **技术与设计** 由 `AdvertiserAdService.toRow()` 将数据库实体转换为页面数据，DTO 只保留展示字段。共享的广告审核状态仍由 `domain/AdStatus.java` 定义。保留 Spring Boot 启动类和根包，页面路径、表结构与审核规则不变。
+  - **验证结果** 用临时 MySQL 运行检查，改名前后 JDK 25 均通过 28 个测试，独立导出的 JDK 21 版本也通过 28 个测试。单独构造的 Controller 直接导入 Repository 的示例被分层检查拦截。
 
 - **分批整理审核和商家提交代码，保留原有接口。**
 

@@ -1,11 +1,11 @@
-package com.example.adplatform.web;
+package com.example.adplatform.controller;
 
 import java.util.List;
 
 import com.example.adplatform.AdFixture;
 import com.example.adplatform.domain.AdStatus;
-import com.example.adplatform.persistence.Ad;
-import com.example.adplatform.persistence.AdRepository;
+import com.example.adplatform.entity.Ad;
+import com.example.adplatform.repository.AdRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

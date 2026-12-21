@@ -31,13 +31,33 @@ Windows 用户可以在仓库根目录运行以下启动脚本。
 
 | 页面 | 地址与预期行为 |
 | --- | --- |
-| 商家广告 | [我的广告](http://localhost:8081/advertiser/ads) 可提交、筛选、查看拒绝原因 |
+| 商家广告 | [我的广告](http://localhost:8081/advertiser/ads) 可提交、筛选、查看拒绝原因。启用商家账号后可编辑被拒广告 |
 | 管理员审核 | [待审核广告](http://localhost:8081/admin/ads/pending) 使用 admin 和本次启动日志里的临时密码登录 |
+
+## 修改被拒广告
+
+先用 Ctrl+C 停止原应用，在仓库根目录执行 `.\start-ad.cmd merchant`。看到 `Choose a password for merchant` 时输入本次启动使用的密码。若进程已设置 `AD_MERCHANT_PASSWORD`，脚本沿用该值并跳过提示。等待 `Started DemoApplication` 后打开 [被拒广告](http://localhost:8081/advertiser/ads?status=REJECTED)。
+
+点击“修改并重新提交”，浏览器提示登录时输入 `merchant` 和本次启动的密码。若已在同一浏览器用管理员账号登录，可用隐私窗口单独测试商家。普通启动未配置商家密码时，列表显示“如何启用编辑”。演示账号只对应商家 1，请勿将密码提交到仓库。
+
+`GET /advertiser/ads/{id}/edit` 只为已认证的广告投放商读取本商家被拒广告的名称、拒绝原因、素材地址和预算。`POST /advertiser/ads/{id}/resubmit` 提交表单中的 `creativeUrl` 和 `budgetAmount`（元）。编号来自路径，商家身份由服务端限定。
+
+列表和创建广告仍允许匿名访问。两个 POST 都需要 CSRF 令牌。先访问 `GET /advertiser/ads`，保留会话 Cookie，提交时携带页面表单中的 `_csrf` 隐藏字段。自动化示例见 [AdvertiserAdControllerTest](ad-platform/demo/src/test/java/com/example/adplatform/controller/AdvertiserAdControllerTest.java)。
+
+| 重新提交的结果 | HTTP 响应 |
+| --- | --- |
+| 本商家的被拒广告修改成功 | 302，跳转到 `/advertiser/ads?status=PENDING` |
+| 素材地址或预算无效 | 400，编辑页显示错误并保留刚才的输入 |
+| 令牌有效但缺少身份认证 | 401 |
+| 角色不符、缺少有效令牌、广告不存在或不属于当前商家 | 403 |
+| 已认证的商家使用 GET 执行重新提交 | 405 |
+| 本商家广告已不处于被拒状态，且提交内容有效 | 409 |
 
 ## 手动验收
 
 1. 提交有效广告，确认状态为待审核。尝试无效图片、空名称和非正预算，确认提示清楚且不新增记录。
 2. 两个管理员窗口打开同一条待审核广告。一个批准后，另一个再拒绝，确认第二次无法覆盖第一次的结果。
 3. 对另一条广告先输入空白原因，再填写有效原因拒绝。确认仅成功操作后该广告从待审核列表消失，商家按拒绝状态筛选时能看到原原因。
+4. 打开该广告的编辑页，确认原名称和拒绝原因可见。检查取消不改数据、无效图片或预算可纠正。填入有效图片直链和预算后重新提交，待审核列表应高亮原编号，刷新后一次性提示消失。
 
 开发前阅读 [AGENTS.md](AGENTS.md)，提交时参考 [PR 模板](.github/pull_request_template.md) 和 [更新日志](CHANGELOG.md)。

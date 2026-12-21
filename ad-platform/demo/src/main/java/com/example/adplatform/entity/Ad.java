@@ -1,4 +1,4 @@
-package com.example.adplatform.persistence;
+package com.example.adplatform.entity;
 
 import java.math.BigDecimal;
 
@@ -55,6 +55,14 @@ public class Ad {
 
     public String getName() {
         return name;
+    }
+
+    public String getImgUrl() {
+        return imgUrl;
+    }
+
+    public BigDecimal getBudget() {
+        return budget;
     }
 
     public AdStatus getStatus() {

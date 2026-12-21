@@ -1,3 +1,5 @@
+SET NAMES utf8mb4;
+
 INSERT INTO ads (id, merchant_id, name, status, rejection_reason)
 VALUES
     (1, 1, '运动鞋广告', 'PENDING', NULL),

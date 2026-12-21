@@ -1,7 +1,7 @@
 package com.example.adplatform.service;
 
 import com.example.adplatform.AdFixture;
-import com.example.adplatform.persistence.AdRepository;
+import com.example.adplatform.repository.AdRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

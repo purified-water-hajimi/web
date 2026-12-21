@@ -16,14 +16,16 @@
 | 路径 | 职责 | 调用约束 |
 | --- | --- | --- |
 | `config/` | Spring 配置、认证和授权 | 对新路径指定访问角色，检查认证、权限和 CSRF |
-| `web/` | 接收参数、转换输入、渲染页面或重定向 | 通过 Service 处理业务，禁止直接使用 Repository、JDBC 或实体管理器 |
-| `service/` | 业务校验、状态转换、事务和页面数据组装 | 可使用 domain 和 persistence，禁止依赖 Controller 或 HTTP 会话 |
-| `domain/` | 共享业务类型，如 AdStatus | 独立于 web、service 和 persistence |
-| `persistence/` | JPA 实体、查询和条件更新 | 可使用 domain，禁止依赖 web 和 service |
+| `controller/` | 接收参数、转换输入、渲染页面或重定向 | 通过 Service 处理业务，禁止直接使用实体、Repository、JDBC 或实体管理器 |
+| `service/` | 业务校验、状态转换、事务和页面数据组装 | 可使用 domain、dto、entity 和 repository，禁止依赖 Controller 或 HTTP 会话 |
+| `domain/` | 共享业务类型，如 AdStatus | 独立于其他业务包 |
+| `dto/` | 传递页面所需的数据，如 AdRow 和 PendingAd | 可使用 domain，由 Service 将实体转换为 DTO |
+| `entity/` | 将 Java 对象映射到数据库表 | 可使用 domain，不依赖查询、服务或页面 |
+| `repository/` | JPA 查询和条件更新 | 可使用 domain 和 entity，禁止依赖 controller、service 和 dto |
 | `src/main/resources/templates/` | Thymeleaf 展示和表单 | 读取页面模型，状态变化使用 POST，表单保留 CSRF 保护 |
 | `src/main/resources/static/js/` | 浏览器输入反馈、图片预检 | 提交时由服务端再次校验必要字段和权限 |
 | `db/` | 按编号排序的 MySQL 初始化脚本 | 新变更追加脚本，分别验证空库与已有库的升级方案 |
-| `src/test/java/com/example/adplatform/` | Service 测试放 service，MockMvc 测试放 web，共用数据见 AdFixture | 使用独立测试数据，写库测试回滚，禁止依赖用例执行顺序 |
+| `src/test/java/com/example/adplatform/` | Service 测试放 service，MockMvc 测试放 controller，共用数据见 AdFixture | 使用独立测试数据，写库测试回滚，禁止依赖用例执行顺序 |
 
 电商、广告平台、新闻站和图文站各自持有数据库和凭据。跨站调用只传约定的 HTTP 请求和响应，禁止跨库查询或复用其他站点的 Repository。接口变更同时写明请求、响应、身份来源和失败行为。
 

@@ -3,6 +3,8 @@ setlocal
 pushd "%~dp0" || exit /b 1
 set "AD_DB_PASSWORD="
 set "AD_DB_ROOT_PASSWORD="
+set "AD_EDIT_MODE="
+if /i "%~1"=="merchant" set "AD_EDIT_MODE=1"
 if not exist ".env" (
     echo Missing .env next to start-ad.cmd.
     goto failed
@@ -35,8 +37,13 @@ powershell.exe -NoLogo -NoProfile -Command ^
     "$url = 'http://localhost:8081/advertiser/ads';" ^
     "Write-Host '[3/3] Checking the ad platform...';" ^
     "$code = curl.exe --noproxy '*' -s -o NUL -w '%%{http_code}' --max-time 5 $url;" ^
-    "if ($code -eq '200') { Write-Host 'Already running:' $url; exit 0 }" ^
+    "if ($code -eq '200') { Write-Host 'Already running:' $url; if ($env:AD_EDIT_MODE) { Write-Host 'To enable editing or change the password, stop the running app first.' }; exit 0 }" ^
     "if ($code -ne '000') { throw ('Port 8081 returned HTTP ' + $code + '. Check the running application.') }" ^
+    "if ($env:AD_EDIT_MODE -and !$env:AD_MERCHANT_PASSWORD) {" ^
+    "    $pwdInput = Read-Host 'Choose a password for merchant (this run only)' -AsSecureString;" ^
+    "    $env:AD_MERCHANT_PASSWORD = [pscredential]::new('merchant', $pwdInput).GetNetworkCredential().Password;" ^
+    "    if ([string]::IsNullOrWhiteSpace($env:AD_MERCHANT_PASSWORD)) { throw 'Merchant password cannot be empty.' }" ^
+    "}" ^
     "Write-Host 'After Started DemoApplication, open' $url;" ^
     "Write-Host 'Keep this window open. Press Ctrl+C to stop.';" ^
     "mvn.cmd -f .\ad-platform\demo\pom.xml spring-boot:run;" ^
