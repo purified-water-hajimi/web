@@ -30,9 +30,12 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain adSecurity(HttpSecurity http) throws Exception {
         return http
-                .securityMatcher("/admin/**", "/advertiser/**")
+                .securityMatcher("/admin/**", "/advertiser/**", "/api/**")
                 .authorizeHttpRequests(rules -> {
-                    rules.requestMatchers("/admin/**").hasRole("ADMIN");
+                    rules.requestMatchers("/api/session").hasAnyRole("ADMIN", "ADVERTISER");
+                    rules.requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN");
+                    rules.requestMatchers("/api/advertiser/ads", "/api/advertiser/ads/*/edit",
+                            "/api/advertiser/ads/*/resubmit").hasRole("ADVERTISER");
                     rules.requestMatchers("/advertiser/ads", "/advertiser/ads/*/edit",
                             "/advertiser/ads/*/resubmit").hasRole("ADVERTISER");
                     rules.anyRequest().denyAll();
