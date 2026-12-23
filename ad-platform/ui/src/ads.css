@@ -55,6 +55,7 @@ details p { text-align: left; margin-top: 8px; }
 .panel label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
 input, button, select { padding: 9px 12px; background: white; border: 1px solid #adbfc9; border-radius: 6px; }
 input { width: 100%; min-width: 0; }
+button:disabled, input:disabled { cursor: wait; }
 button { cursor: pointer; padding-inline: 20px; font-weight: 600; }
 button:hover { background: #edf6f5; }
 .primary { flex: 1; background: var(--brand); border-color: var(--brand); color: white; }

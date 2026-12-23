@@ -1,5 +1,7 @@
 package com.example.adplatform.controller;
 
+import java.util.Map;
+
 import com.example.adplatform.AdFixture;
 import com.example.adplatform.domain.AdStatus;
 import com.example.adplatform.entity.Ad;
@@ -20,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -35,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class AdminMvcTest {
 
-    private static final String PENDING = "/admin/ads/pending";
+    private static final String PENDING = "/api/admin/ads/pending";
 
     @Autowired
     private MockMvc mvc;
@@ -61,7 +64,7 @@ class AdminMvcTest {
         Ad ad = AdFixture.pending(ads, 1L);
         name = ad.getName();
         adId = ad.getId();
-        path = "/admin/ads/" + adId + "/reject";
+        path = "/api/admin/ads/" + adId + "/reject";
     }
 
     @Test
@@ -78,44 +81,44 @@ class AdminMvcTest {
 
     @Test
     void approvesOnce() throws Exception {
-        String url = "/admin/ads/" + adId + "/approve";
-        var csrf = formToken(url);
+        String url = "/api/admin/ads/" + adId + "/approve";
+        var csrf = formToken();
         var req = post(url).headers(auth).session(session)
-                .param(csrf.getParameterName(), csrf.getToken());
-        submit(req, "广告已批准")
+                .header(csrf.getHeaderName(), csrf.getToken());
+        submit(req, 200, "广告已批准")
                 .andExpect(content().string(not(containsString(name))));
-        submit(req, "广告不存在或已被审核");
+        submit(req, 409, "广告不存在或已被审核");
         assertEquals(AdStatus.APPROVED, ads.findById(adId).orElseThrow().getStatus());
     }
 
     @Test
     void blocksAdvertiser() throws Exception {
-        var csrf = formToken(path);
+        var csrf = formToken();
         var merchant = LoginFixture.account(jdbc, "ADVERTISER", 1L);
         mvc.perform(get(PENDING).headers(merchant).session(session)).andExpect(status().isForbidden());
         mvc.perform(post(path).headers(merchant).session(session).param("reason", "测试")
-                        .param(csrf.getParameterName(), csrf.getToken()))
+                        .header(csrf.getHeaderName(), csrf.getToken()))
                 .andExpect(status().isForbidden());
         assertPending();
     }
 
     @Test
     void requiresReason() throws Exception {
-        submit(rejectForm(), "请填写拒绝原因")
+        submit(rejectForm(""), 400, "请填写拒绝原因")
                 .andExpect(content().string(containsString(name)));
         assertPending();
     }
 
     @Test
     void rejectsBlankReason() throws Exception {
-        submit(rejectForm().param("reason", "   "), "请填写拒绝原因")
+        submit(rejectForm("   "), 400, "请填写拒绝原因")
                 .andExpect(content().string(containsString(name)));
         assertPending();
     }
 
     @Test
     void rejectsLongReason() throws Exception {
-        submit(rejectForm().param("reason", "字".repeat(256)), "拒绝原因最多 255 个字符")
+        submit(rejectForm("字".repeat(256)), 400, "拒绝原因最多 255 个字符")
                 .andExpect(content().string(containsString(name)));
         assertPending();
     }
@@ -123,59 +126,55 @@ class AdminMvcTest {
     @Test
     void matchesInputLimit() throws Exception {
         String emoji = "😀".repeat(128);
-        submit(rejectForm().param("reason", emoji), "拒绝原因最多 255 个字符")
+        submit(rejectForm(emoji), 400, "拒绝原因最多 255 个字符")
                 .andExpect(content().string(containsString(name)));
         assertPending();
         String limit = "字".repeat(255);
-        submit(rejectForm().param("reason", limit), "广告已拒绝");
+        submit(rejectForm(limit), 200, "广告已拒绝");
         assertEquals(limit, ads.findById(adId).orElseThrow().getRejectionReason());
     }
 
     @Test
     void keepsFirstReason() throws Exception {
         String reason = "图片未显示完整商品-" + adId;
-        var first = rejectForm();
-        var retry = rejectForm();
-        submit(first.param("reason", "  " + reason + "  "), "广告已拒绝")
+        var first = rejectForm("  " + reason + "  ");
+        var retry = rejectForm("其他原因");
+        submit(first, 200, "广告已拒绝")
                 .andExpect(content().string(not(containsString(name))));
-        submit(retry.param("reason", "其他原因"), "广告不存在或已被审核")
+        submit(retry, 409, "广告不存在或已被审核")
                 .andExpect(content().string(not(containsString(name))));
 
         Ad ad = ads.findById(adId).orElseThrow();
         assertEquals(AdStatus.REJECTED, ad.getStatus());
         assertEquals(reason, ad.getRejectionReason());
-        mvc.perform(get("/advertiser/ads").headers(LoginFixture.account(jdbc, "ADVERTISER", 1L))
+        mvc.perform(get("/api/advertiser/ads").headers(LoginFixture.account(jdbc, "ADVERTISER", 1L))
                         .param("status", "REJECTED"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(name)))
                 .andExpect(content().string(containsString(reason)));
     }
 
-    private CsrfToken formToken(String url) throws Exception {
-        var page = mvc.perform(get(PENDING).session(session).headers(auth))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString(url)))
-                .andExpect(content().string(containsString("name=\"reason\"")))
-                .andExpect(content().string(containsString("name=\"_csrf\"")))
-                .andReturn();
+    private CsrfToken formToken() throws Exception {
+        var page = mvc.perform(get("/api/session").session(session).headers(auth))
+                .andExpect(status().isOk()).andReturn();
         return (CsrfToken) page.getRequest().getAttribute(CsrfToken.class.getName());
     }
 
-    private MockHttpServletRequestBuilder rejectForm() throws Exception {
-        var csrf = formToken(path);
+    private MockHttpServletRequestBuilder rejectForm(String reason) throws Exception {
+        var csrf = formToken();
         return post(path).session(session).headers(auth)
-                .param(csrf.getParameterName(), csrf.getToken());
+                .header(csrf.getHeaderName(), csrf.getToken())
+                .contentType("application/json")
+                .content(new ObjectMapper().writeValueAsString(Map.of("reason", reason)));
     }
 
-    private ResultActions submit(MockHttpServletRequestBuilder req, String msg) throws Exception {
+    private ResultActions submit(MockHttpServletRequestBuilder req, int code, String msg) throws Exception {
         mvc.perform(req)
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PENDING))
-                .andExpect(flash().attribute("msg", msg));
+                .andExpect(status().is(code))
+                .andExpect(jsonPath("$.message").value(msg));
         em.clear();
         return mvc.perform(get(PENDING).session(session).headers(auth))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString(msg)));
+                .andExpect(status().isOk());
     }
 
     private void assertPending() {

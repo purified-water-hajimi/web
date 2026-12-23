@@ -9,6 +9,9 @@ if not exist ".env" (
     goto failed
 )
 
+powershell.exe -NoLogo -NoProfile -File ".\build-ui.ps1"
+if errorlevel 1 goto failed
+
 echo [1/3] Checking Docker Desktop...
 docker info >nul 2>&1
 if errorlevel 1 (
