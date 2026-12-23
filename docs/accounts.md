@@ -64,11 +64,11 @@ erDiagram
 
 两处都是单向的 `@ManyToOne`，多个账号可以指向同一个角色或会员。会员编号已经能唯一定位会员，数据库的组合外键额外校验角色和会员类型是否匹配。无需再将 `role_code` 映射到第二个可写字段。
 
-查询账号时通常不需要反向列出该会员的全部员工，因此会员和角色中没有账号集合。两处关联均指定 `LAZY`，建议 Hibernate 按需加载。后续登录查询应在事务中读取所需数据，避免把实体交给页面延迟取值。密码哈希只供认证使用，不应放进页面模型或日志。
+查询账号时通常不需要反向列出该会员的全部员工，因此会员和角色中没有账号集合。两处关联均指定 `LAZY`，建议 Hibernate 按需加载。登录服务在只读事务中读取所需数据，避免把实体交给页面延迟取值。密码哈希只供认证使用，不应放进页面模型或日志。
 
 ## 按用户名查账号
 
-[UserRepository.java](../ad-platform/demo/src/main/java/com/example/adplatform/repository/UserRepository.java) 只提供 `findByUsername(String username)`。它继承 `Repository<PlatformUser, Long>`，指明实体和主键类型。当前使用场景只读账号，因此接口没有额外开放保存、删除等方法。
+[UserRepository.java](../ad-platform/demo/src/main/java/com/example/adplatform/repository/UserRepository.java) 通过 `findByUsername` 读取登录账号。另有 `count` 和 `seedUsers`，供首次设置时检查空表并一次写入三个账号。
 
 Spring Data JPA 为接口创建代理对象。调用方法时，代理使用从方法名推导出的查询。`findBy` 后的 `Username` 对应 Java 属性 `username`。Hibernate 根据实体映射生成 SQL，再通过 JDBC 把参数传给 MySQL。数据库的用户名唯一索引保证最多命中一行，返回值 `Optional<PlatformUser>` 用来表示一个账号或空结果。
 
@@ -82,7 +82,7 @@ JOIN platform_roles r ON r.code = u.role_code
 WHERE u.username = ?
 ```
 
-管理员没有所属会员，`LEFT JOIN` 仍保留账号行。问号代表绑定的用户名。具体 SQL 由 Hibernate 决定，加载要求由实体图指定。查到停用账号时保留它的状态，是否允许登录由后续认证逻辑决定。目前网站仍使用内存登录。
+管理员没有所属会员，`LEFT JOIN` 仍保留账号行。问号代表绑定的用户名。具体 SQL 由 Hibernate 决定，加载要求由实体图指定。停用账号仍可被查询，认证组件根据服务返回的状态拒绝登录。
 
 [UserRepositoryTest.java](../ad-platform/demo/src/test/java/com/example/adplatform/repository/UserRepositoryTest.java) 验证两个相似用户名能区分、管理员无会员、停用账号可读、未知用户名返回空结果。前两项在读取关联字段前调用 `em.clear()`，使已查出的对象脱离当前持久化上下文，避免测试因会话内还能补查数据而误判通过。
 
@@ -97,16 +97,18 @@ WHERE u.username = ?
 | 已停用的员工 | 会员仍然启用 | 该员工停用，其他员工分别判断 |
 | 启用的员工 | 会员已停用 | 停用，即使密码正确也无法通过认证 |
 
-例如两个商家员工都有 `ROLE_ADVERTISER`，一个属于商家 1，另一个属于商家 2。登录身份保留各自的 `memberId`，后续广告查询可以据此限制数据范围。管理员没有会员编号，不能把空编号当作默认商家。
+例如两个商家员工都有 `ROLE_ADVERTISER`，一个属于商家 1，另一个属于商家 2。登录身份保留各自的 `memberId`，广告查询据此限制数据范围。管理员没有会员编号，不能把空编号当作默认商家。
 
 在 [AccountServiceTest.java](../ad-platform/demo/src/test/java/com/example/adplatform/service/AccountServiceTest.java) 中，`accountSvc::loadUserByUsername` 提供了 Spring Security 所需的 `UserDetailsService` 实现。认证组件校验密码，成功后 `ProviderManager` 清除登录对象里的密码哈希。账号不存在时服务抛出 `UsernameNotFoundException`，测试中的认证组件将它和密码错误统一为 `BadCredentialsException`。
 
-**当前接入范围** 这条数据库认证流程在集成测试中运行。网站仍使用内存账号。直接注册新的 `UserDetailsService` 会使 Spring Boot 停用默认内存账号配置，而 `MerchantAccounts` 仍依赖它。切换网站前需要准备可登录的数据库账号，并将商家归属读取一起接到新身份上。
+**网站认证** [AccountService](../ad-platform/demo/src/main/java/com/example/adplatform/service/AccountService.java) 实现 `UserDetailsService`。Spring Security 通过它加载账号并校验密码。[MerchantController](../ad-platform/demo/src/main/java/com/example/adplatform/controller/MerchantController.java) 使用 `@AuthenticationPrincipal` 获取登录身份，查询、提交、编辑和重提都读取其中的会员编号。HTTP Basic 保留浏览器原有弹窗，CSRF 令牌仍由表单携带。
+
+**首次建号** [启动脚本](../start-ad.cmd) 检测空表，依次安全读取三个密码并通过进程环境交给应用。仅在设置 `AD_INIT_ENABLED=true` 时运行初始化。对应的 `AD_INIT_ADMIN`、`AD_INIT_FIRST`、`AD_INIT_SECOND` 可由本机进程预先提供。不要提交或打印它们。启动脚本会自行设置开关。[AccountSetup](../ad-platform/demo/src/main/java/com/example/adplatform/service/AccountSetup.java) 在事务中再次核对空表，把三个密码转换为带编码器标识的哈希，用一条 INSERT 写入。已有账号时不修改数据。初始化失败时先检查 004、会员编号 1 和 2 及启动日志，修复后再启动。
 
 ## 初始化和升级
 
-[004_platform_accounts.sql](../ad-platform/demo/db/004_platform_accounts.sql) 建立三张表、三种角色和两个演示商家，沿用编号 1 和 2。不会生成默认登录账号或密码。现有登录仍由 `MerchantAccounts` 和 Spring Security 在内存中处理。
+[004_platform_accounts.sql](../ad-platform/demo/db/004_platform_accounts.sql) 建立三张表、三种角色和两个演示商家，沿用编号 1 和 2。SQL 脚本本身不会配置账号密码。
 
-新库按 001 到 004 的顺序初始化。对于已有 001 到 003 的数据库，先备份并核对商家编号 1 和 2 的归属，再单独执行 004。启动前应能查到三张账号表。即使仍使用内存登录，Hibernate 也会在启动时校验实体对应的表结构。重复执行 004 会保留同主键的现有记录，不会修复手工改错的表结构。若需回退本阶段应用代码，可保留新表，避免丢失后续录入的数据。
+新库按 001 到 004 的顺序初始化。对于已有 001 到 003 的数据库，先备份并核对商家编号 1 和 2 的归属，再单独执行 004。启动前应能查到三张账号表。Hibernate 会在启动时校验实体对应的表结构。重复执行 004 会保留同主键的现有记录，不会修复手工改错的表结构。若需回退本阶段应用代码，可保留新表，避免丢失后续录入的数据。
 
 在根目录运行 `.\check-ad.ps1 -Offline`，脚本会使用独立的 MySQL，加载全部 SQL 并运行 [AccountSchemaTest](../ad-platform/demo/src/test/java/com/example/adplatform/repository/AccountSchemaTest.java)。测试结束后回滚测试记录。检查通过后应看到 `BUILD SUCCESS` 和 `Ad platform checks passed`。
