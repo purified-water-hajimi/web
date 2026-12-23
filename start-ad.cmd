@@ -37,6 +37,8 @@ powershell.exe -NoLogo -NoProfile -Command ^
     "if ($i -eq 30) { throw 'MySQL login failed. Check .env and docker compose logs ad-platform-db.' }" ^
     "$count = docker compose exec -T -e MYSQL_PWD ad-platform-db mysql -N -s -h 127.0.0.1 -u $db.MYSQL_USER $db.MYSQL_DATABASE -e 'SELECT COUNT(*) FROM platform_users';" ^
     "if ($LASTEXITCODE -ne 0 -or $count -notmatch '^[0-9]+$') { throw 'Check the database. Apply 004_platform_accounts.sql before starting.' }" ^
+    "Get-Content -Raw -Encoding UTF8 .\ad-platform\demo\db\005_interests.sql | docker compose exec -T -e MYSQL_PWD ad-platform-db mysql -h 127.0.0.1 -u $db.MYSQL_USER $db.MYSQL_DATABASE;" ^
+    "if ($LASTEXITCODE -ne 0) { throw 'Failed to apply 005_interests.sql.' }" ^
     "$env:MYSQL_PWD = $null;" ^
     "$env:AD_DB_PASSWORD = $db.MYSQL_PASSWORD;" ^
     "$url = 'http://localhost:8081/advertiser/ads';" ^

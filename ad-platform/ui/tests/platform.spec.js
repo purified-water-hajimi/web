@@ -17,6 +17,27 @@ async function open(browser, username, password) {
 const admin = browser => open(browser, 'admin', process.env.AD_INIT_ADMIN)
 const merchant = browser => open(browser, 'merchant', process.env.AD_INIT_FIRST)
 
+test('兴趣档案按访客隔离并可修正', async ({ browser }) => {
+    const page = await admin(browser)
+    await page.goto(members)
+    await page.getByRole('link', { name: '兴趣档案' }).click()
+    await expect(page.getByText('暂无档案')).toBeVisible()
+    const save = page.getByRole('button', { name: '保存兴趣' })
+    await page.getByLabel('运动鞋').check()
+    await save.click()
+    await expect(page.getByText(/demo-a 的兴趣已保存/)).toBeVisible()
+    await page.reload()
+    await expect(page.getByLabel('运动鞋')).toBeChecked()
+    await page.getByLabel('衣服').check()
+    await save.click()
+    await expect(page.locator('strong')).toHaveText('衣服')
+    await page.getByLabel('用户标识').fill('demo-b')
+    await expect(save).toHaveCount(0)
+    await page.getByRole('button', { name: '查询' }).click()
+    await expect(page.getByText('暂无档案')).toBeVisible()
+    await page.close()
+})
+
 test('会员停用、恢复和筛选', async ({ browser }) => {
     const page = await admin(browser)
     await page.goto(members)

@@ -4,12 +4,14 @@ import { init } from './api'
 import Members from './Members.vue'
 import Review from './Review.vue'
 import Ads from './Ads.vue'
+import Interests from './Interests.vue'
 
 const path = location.pathname
 const admin = path.startsWith('/admin/')
 const links = [
     ['/admin/ads/pending', '广告审核'],
-    ['/admin/members', '会员管理']
+    ['/admin/members', '会员管理'],
+    ['/admin/interests', '兴趣档案']
 ]
 const user = ref('')
 const error = ref('')
@@ -44,6 +46,7 @@ onMounted(async () => {
     <main v-if="error"><p class="error" role="alert">{{ error }}</p></main>
     <main v-else-if="!user" role="status">正在加载…</main>
     <Members v-else-if="path === '/admin/members'" />
+    <Interests v-else-if="path === '/admin/interests'" />
     <Review v-else-if="path === '/admin/ads/pending'" />
     <Ads v-else />
 </template>

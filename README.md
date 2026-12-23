@@ -2,7 +2,7 @@
 
 当前模块是 [广告平台](ad-platform/demo)。商家可以提交、筛选广告和重新提交被拒广告。管理员可以审核广告，查看、启用和停用电商及媒体会员。Spring Security 从 MySQL 读取账号，按登录身份隔离商家的广告。电商和媒体站、兴趣匹配与结算的规划见[需求清单](docs/requirements.md)。
 
-广告平台采用 Java 25、Spring Boot MVC、Vue 3 和 Vite。前端源码在 [ui](ad-platform/ui)，Java 后端在 [demo](ad-platform/demo)。`start-ad.cmd` 先构建 Vue，再由 Spring Boot 在 8081 端口提供页面和 JSON 接口。刷新原页面网址仍可访问。没有数据库迁移。
+广告平台采用 Java 25、Spring Boot MVC、Vue 3 和 Vite。前端源码在 [ui](ad-platform/ui)，Java 后端在 [demo](ad-platform/demo)。`start-ad.cmd` 先构建 Vue，再由 Spring Boot 在 8081 端口提供页面和 JSON 接口。刷新原页面网址仍可访问。本次新增兴趣表，已有账号库通过启动脚本自动补建。
 
 学习材料见[项目知识点](docs/知识点/README.md)。
 
@@ -20,7 +20,7 @@
 
 [GitHub Actions](.github/workflows/ad-check.yml) 在推送和 PR 时运行相同检查。普通 `mvn test` 直接使用当前数据源，建议优先使用隔离脚本。
 
-安装 Chrome 后可在根目录运行 `.\check-ad.ps1 -Browser`。它在同一个临时库上用 18652 端口启动独立网站，Playwright 用临时账号验证会员、广告审核、提交和重新提交。看到 `3 passed` 及最终检查通过表示成功。普通检查和 CI 编译 Vue 并执行 Java 测试，不启动 Chrome。
+安装 Chrome 后可在根目录运行 `.\check-ad.ps1 -Browser`。它在同一个临时库上用 18652 端口启动独立网站，Playwright 用临时账号验证会员、广告审核、提交和重新提交。看到 `4 passed` 及最终检查通过表示成功。普通检查和 CI 编译 Vue 并执行 Java 测试，不启动 Chrome。
 
 ## 启动开发网站
 
@@ -33,7 +33,7 @@ Windows 用户可以在仓库根目录运行以下启动脚本。
 这个脚本通过 [build-ui.ps1](build-ui.ps1) 安装锁定的前端依赖并构建页面，随后启动 Docker 和开发数据库，检查应用账号后运行 Spring Boot。保留终端窗口，使用 Ctrl+C 停止网站。它和自动检查使用不同的数据库。
 
 - 已有开发库时，继续使用原有 `.env` 和数据卷。修改密码文件不会自动修改已有 MySQL 账号。
-- 首次配置时，在根目录新建仅保存在本机的 `.env`，分别设置 `AD_DB_ROOT_PASSWORD` 和 `AD_DB_PASSWORD`。新库先用 `docker compose up -d ad-platform-db` 启动，再连接 `127.0.0.1:3307/course_ad_platform`，在空库中按 001 到 004 顺序执行 [SQL 脚本](ad-platform/demo/db)。之后再启动网站。开发环境的 Hibernate 只校验表结构，切勿对已有表重复执行 003。
+- 首次配置时，在根目录新建仅保存在本机的 `.env`，分别设置 `AD_DB_ROOT_PASSWORD` 和 `AD_DB_PASSWORD`。新库先用 `docker compose up -d ad-platform-db` 启动，再连接 `127.0.0.1:3307/course_ad_platform`，在空库中按 001 到 005 顺序执行 [SQL 脚本](ad-platform/demo/db)。之后再启动网站。开发环境的 Hibernate 只校验表结构，切勿对已有表重复执行 003。
 - 已运行 001 到 003 的库需要在首次启动本版本前按[账号与会员表说明](docs/accounts.md)备份并单独执行 004。Hibernate 启动时会检查三张账号表，缺表会导致启动失败。账号表为空时使用启动脚本完成首次设置。
 
 | 页面 | 地址与预期行为 |
@@ -47,6 +47,12 @@ Windows 用户可以在仓库根目录运行以下启动脚本。
 在仓库根目录执行 `.\start-ad.cmd`。当 `platform_users` 为空时，依次为 `admin`、`merchant`、`merchant-b` 设置网站密码。输入时不回显。使用各自独立的强密码，避免空白密码，UTF-8 编码后不能超过 72 字节。不要使用 MySQL 密码。两个商家账号分别绑定会员 1、2。
 
 启动完成后打开上表对应地址，用浏览器弹出的登录框输入账号和密码。重启仍使用原密码。已有任何账号时，脚本不会补建账号、重置密码或恢复停用状态。原来的 `merchant`、`merchants` 启动参数不再需要。直接执行 Maven 启动不会提示创建账号。此项目使用 HTTP Basic，仅在本机练习。联网部署前需配置 HTTPS。
+
+## 兴趣档案验收
+
+用管理员打开[兴趣档案](http://localhost:8081/admin/interests)，首次查询 demo-a 不创建记录。选择运动鞋并保存，刷新后改为衣服，再查询 demo-b，确认其他访客未变化。可用类目根据演示商品设定。此步骤只管理当前兴趣，未接入浏览上报和广告推荐。
+
+已有 004 的开发库在启动时执行 [005_interests.sql](ad-platform/demo/db/005_interests.sql)，仅在表缺失时创建，不修改现有记录。绕过启动脚本直接运行 Maven 时应先执行 005。回退代码可保留该表。设计和答辩见[兴趣档案笔记](docs/知识点/11-兴趣档案.md)。
 
 ## 会员管理验收
 
@@ -77,6 +83,7 @@ Windows 用户可以在仓库根目录运行以下启动脚本。
 
 | 页面 | JSON 接口及响应 |
 | --- | --- |
+| `/admin/interests` | 管理员 GET `/api/admin/interests?visitor=demo-a`，POST 同一接口发送 `{"visitor":"demo-a","category":"运动鞋"}`。200 返回 visitor、category、choices，无记录时 category 为空。标识限 1–64 位英文字母、数字、下划线或短横线，区分大小写。非法标识或类目返回 400 |
 | `/admin/members` | GET `/api/admin/members?type=PUBLISHER` 返回会员数组。POST `/api/admin/members/{id}/enable` 或 `disable` 返回编号、启用状态和是否修改 |
 | `/admin/ads/pending` | GET `/api/admin/ads/pending` 返回待审核广告。POST `/api/admin/ads/{id}/approve` 批准，`reject` 读取 JSON 字段 `reason`。成功返回 200，原因无效返回 400，重复审核返回 409 |
 | `/advertiser/ads` | GET `/api/advertiser/ads?status=REJECTED` 返回本商家被拒广告。省略筛选条件返回全部。POST `/api/advertiser/ads` 读取 `name`、`creativeUrl`、`budgetAmount`，成功返回 201，参数无效返回 400 |
