@@ -2,6 +2,16 @@
 
 ## 12.23
 
+- **将广告平台整体迁移到 Vue 3、Vite 和 Spring Boot REST。** 保留商家广告、编辑、审核、会员管理的网页地址和 8081 端口。数据库、Service、Repository 和站点边界保持不变。
+
+  - **后端** `668de0b` 先在原页面旁增加 `AdApi.java`、`ReviewApi.java`、`MemberApi.java`、`SessionApi.java` 和 `ApiErrors.java`。业务接口返回 JSON，`SecurityConfig.java` 同时限制页面和接口的访问角色。商家身份从登录信息取得，POST 继续验证 CSRF 令牌。
+  - **前端** `17fc1fa` 切换到 `ad-platform/ui/src`。`App.vue` 共享导航，`api.js` 统一处理请求。`Members.vue` 和 `Review.vue` 在接口成功后更新列表。`Ads.vue` 和 `AdForm.vue` 分别管理筛选和输入，保留图片预检、错误回填及重提高亮。原页面表单 POST 路径迁至 `/api`，请求及响应见 [README](README.md)。
+  - **构建** `build-ui.ps1` 用锁文件安装依赖并构建 Vue，`start-ad.cmd` 和 `check-ad.ps1` 共用。Maven 将页面资源打进应用，移除 Thymeleaf 依赖。补齐本机 Maven 插件依赖，单独备份增量编译残留的页面资源，重新检查 JAR，确认只有当前静态入口和资源。
+  - **测试过程** 迁移前 93 项通过。先写 5 项接口测试，旧版均因缺少路由而失败。接好 API 后 98 项通过。切换前端时两项旧断言仍在读取 ModelAndView，改为验证错误 JSON 和数据库状态。补 4 项权限与输入边界后，Java 25 在独立 MySQL 上通过 102 项，零失败、错误或跳过。
+  - **浏览器** `platform.spec.js` 使用 Playwright 在无头 Chrome 验证 3 组流程。首次高亮断言加载了修改前的构建包。重新从暂存内容构建，3 组均通过，覆盖会员启停、广告审核、素材加载失败、预算纠正、重提、窄屏与刷新。图片请求由测试模拟。详见 [Vue 与 REST](docs/知识点/10-Vue与REST.md)。
+
+- **合入会员管理和 Java 25。** [PR #7](https://github.com/purified-water-hajimi/web/pull/7) 的两项检查通过，按已确认的 `37942e7` 合入主分支，合并提交为 `219c72e`。从同步后的主分支新建 `feature/rest-ui`。
+
 - **管理员可以查看、筛选、停用和恢复电商及媒体会员。**
 
   - **页面与请求** `nav.html` 给 `pending-ads.html` 和 `members.html` 提供统一入口，`admin.css` 区分当前栏目和操作结果。停用前显示组织名称和影响范围。`MemberController.java` 在 POST 后重定向回原筛选列表，显示一次操作提示。

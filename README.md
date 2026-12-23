@@ -2,6 +2,8 @@
 
 当前模块是 [广告平台](ad-platform/demo)。商家可以提交、筛选广告和重新提交被拒广告。管理员可以审核广告，查看、启用和停用电商及媒体会员。Spring Security 从 MySQL 读取账号，按登录身份隔离商家的广告。电商和媒体站、兴趣匹配与结算的规划见[需求清单](docs/requirements.md)。
 
+广告平台采用 Java 25、Spring Boot MVC、Vue 3 和 Vite。前端源码在 [ui](ad-platform/ui)，Java 后端在 [demo](ad-platform/demo)。`start-ad.cmd` 先构建 Vue，再由 Spring Boot 在 8081 端口提供页面和 JSON 接口。刷新原页面网址仍可访问。没有数据库迁移。
+
 学习材料见[项目知识点](docs/知识点/README.md)。
 
 ## 先运行自动检查
@@ -14,9 +16,11 @@
 
 脚本先检查 Git 变更中的空白错误、根目录 `.env` 是否被跟踪、Java 分层导入和 JS 语法。再用 MySQL 8.4 启动独立的 `ad_checks` 数据库，按文件名顺序执行 [db](ad-platform/demo/db) 中的 SQL。最后运行 Maven 测试并停止临时容器。测试使用本机随机端口和随机密码，无需填写开发库密码。
 
-第一次运行需下载镜像和 Maven 依赖。若两者已经缓存，可运行 `.\check-ad.ps1 -Offline` 让 Maven 离线执行。看到 `Failures: 0, Errors: 0`、`BUILD SUCCESS` 和 `Ad platform checks passed` 表示检查通过。失败时查看首条错误及 `ad-platform/demo/target/surefire-reports/`。
+第一次运行需要下载镜像、npm 和 Maven 依赖。缓存完成后可运行 `.\check-ad.ps1 -Offline` 让前端安装和 Maven 测试离线执行。看到 `Failures: 0, Errors: 0`、`BUILD SUCCESS` 和 `Ad platform checks passed` 表示检查通过。失败时查看首条错误及 `ad-platform/demo/target/surefire-reports/`。
 
 [GitHub Actions](.github/workflows/ad-check.yml) 在推送和 PR 时运行相同检查。普通 `mvn test` 直接使用当前数据源，建议优先使用隔离脚本。
+
+安装 Chrome 后可在根目录运行 `.\check-ad.ps1 -Browser`。它在同一个临时库上用 18652 端口启动独立网站，Playwright 用临时账号验证会员、广告审核、提交和重新提交。看到 `3 passed` 及最终检查通过表示成功。普通检查和 CI 编译 Vue 并执行 Java 测试，不启动 Chrome。
 
 ## 启动开发网站
 
@@ -26,7 +30,7 @@ Windows 用户可以在仓库根目录运行以下启动脚本。
 .\start-ad.cmd
 ```
 
-这个脚本启动 Docker 和开发数据库，检查应用账号后运行 Spring Boot。保留终端窗口，使用 Ctrl+C 停止网站。它和自动检查使用不同的数据库。
+这个脚本通过 [build-ui.ps1](build-ui.ps1) 安装锁定的前端依赖并构建页面，随后启动 Docker 和开发数据库，检查应用账号后运行 Spring Boot。保留终端窗口，使用 Ctrl+C 停止网站。它和自动检查使用不同的数据库。
 
 - 已有开发库时，继续使用原有 `.env` 和数据卷。修改密码文件不会自动修改已有 MySQL 账号。
 - 首次配置时，在根目录新建仅保存在本机的 `.env`，分别设置 `AD_DB_ROOT_PASSWORD` 和 `AD_DB_PASSWORD`。新库先用 `docker compose up -d ad-platform-db` 启动，再连接 `127.0.0.1:3307/course_ad_platform`，在空库中按 001 到 004 顺序执行 [SQL 脚本](ad-platform/demo/db)。之后再启动网站。开发环境的 Hibernate 只校验表结构，切勿对已有表重复执行 003。
@@ -56,18 +60,31 @@ Windows 用户可以在仓库根目录运行以下启动脚本。
 
 用普通窗口和隐私窗口分别登录，访问相同的[广告列表](http://localhost:8081/advertiser/ads)。页头显示当前账号。初始演示库里，商家 1 能看到篮球广告，商家 2 能看到咖啡机广告。用商家 2 创建一个名称唯一的广告，刷新商家 1 的列表，该广告只应出现在商家 2 的列表中。
 
-`GET /advertiser/ads/{id}/edit` 只为已认证的广告投放商读取本商家被拒广告的名称、拒绝原因、素材地址和预算。`POST /advertiser/ads/{id}/resubmit` 提交表单中的 `creativeUrl` 和 `budgetAmount`（元）。编号来自路径，商家身份由服务端限定。
+`GET /api/advertiser/ads/{id}/edit` 只为已认证的广告投放商读取本商家被拒广告的名称、拒绝原因、素材地址和预算。`POST /api/advertiser/ads/{id}/resubmit` 提交 JSON中的 `creativeUrl` 和 `budgetAmount`（元）。编号来自路径，商家身份由服务端限定。
 
-商家列表、创建、编辑和重新提交都要求以广告投放商身份登录。未登录或密码错误时访问列表返回 401，角色不匹配返回 403。两个 POST 都需要同一会话的 CSRF 令牌，浏览器表单自动携带。测试见 [MerchantMvcTest](ad-platform/demo/src/test/java/com/example/adplatform/controller/MerchantMvcTest.java) 和 [DbLoginTest](ad-platform/demo/src/test/java/com/example/adplatform/controller/DbLoginTest.java)。
+商家列表、创建、编辑和重新提交都要求以广告投放商身份登录。未登录或密码错误时访问列表返回 401，角色不匹配返回 403。两个 POST 都需要同一会话的 CSRF 令牌，[api.js](ad-platform/ui/src/api.js) 从 `/api/session` 取得令牌并放入请求头。测试见 [MerchantMvcTest](ad-platform/demo/src/test/java/com/example/adplatform/controller/MerchantMvcTest.java) 和 [DbLoginTest](ad-platform/demo/src/test/java/com/example/adplatform/controller/DbLoginTest.java)。
 
 | 重新提交的结果 | HTTP 响应 |
 | --- | --- |
-| 本商家的被拒广告修改成功 | 302，跳转到 `/advertiser/ads?status=PENDING` |
+| 本商家的被拒广告修改成功 | 200，返回 `savedId`，Vue 跳转到 `/advertiser/ads?status=PENDING` |
 | 素材地址或预算无效 | 400，编辑页显示错误并保留刚才的输入 |
 | 令牌有效但缺少身份认证 | 401 |
 | 角色不符、缺少有效令牌、广告不存在或不属于当前商家 | 403 |
 | 已认证的商家使用 GET 执行重新提交 | 405 |
 | 本商家广告已不处于被拒状态，且提交内容有效 | 409 |
+
+## 页面与接口
+
+| 页面 | JSON 接口及响应 |
+| --- | --- |
+| `/admin/members` | GET `/api/admin/members?type=PUBLISHER` 返回会员数组。POST `/api/admin/members/{id}/enable` 或 `disable` 返回编号、启用状态和是否修改 |
+| `/admin/ads/pending` | GET `/api/admin/ads/pending` 返回待审核广告。POST `/api/admin/ads/{id}/approve` 批准，`reject` 读取 JSON 字段 `reason`。成功返回 200，原因无效返回 400，重复审核返回 409 |
+| `/advertiser/ads` | GET `/api/advertiser/ads?status=REJECTED` 返回本商家被拒广告。省略筛选条件返回全部。POST `/api/advertiser/ads` 读取 `name`、`creativeUrl`、`budgetAmount`，成功返回 201，参数无效返回 400 |
+| `/advertiser/ads/{id}/edit` | 页面仅加载 Vue。具体广告的归属、审核状态和编辑数据由上面的编辑接口判断 |
+
+旧页面 POST 路径已迁至 `/api`，调用方应改发 JSON。管理员与商家接口分别要求对应角色。GET `/api/session` 返回当前账号名、CSRF 请求头名和令牌。登录失败为 401，越权或令牌不正确为 403。业务错误读取 `message`，无响应体时按状态码提示。
+
+调试 Vue 时先启动后端，再在 `ad-platform/ui` 执行 `npm run dev`。打开 Vite 打印的本地地址并加上原页面路径。开发服务器把 `/api` 转给 8081。直接执行 Maven 前先在根目录运行 `.\build-ui.ps1` 生成 `ui/dist`，确保页面资源被打包。
 
 ## 手动验收
 

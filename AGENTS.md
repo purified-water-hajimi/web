@@ -18,14 +18,14 @@
 | 路径 | 职责 | 调用约束 |
 | --- | --- | --- |
 | `config/` | Spring 配置、认证和授权 | 对新路径指定访问角色，检查认证、权限和 CSRF |
-| `controller/` | 接收参数、转换输入、渲染页面或重定向 | 通过 Service 处理业务，禁止直接使用实体、Repository、JDBC 或实体管理器 |
+| `controller/` | PageApi 提供网页入口，业务接口通过 @RestController 返回 JSON | 通过 Service 处理业务，禁止直接使用实体、Repository、JDBC 或实体管理器 |
 | `service/` | 业务校验、状态转换、事务和页面数据组装 | 可使用 domain、dto、entity 和 repository，禁止依赖 Controller 或 HTTP 会话 |
 | `domain/` | 共享业务类型，如 AdStatus | 独立于其他业务包 |
 | `dto/` | 传递页面所需的数据，如 AdRow 和 PendingAd | 可使用 domain，由 Service 将实体转换为 DTO |
 | `entity/` | 将 Java 对象映射到数据库表 | 可使用 domain，不依赖查询、服务或页面 |
 | `repository/` | JPA 查询和条件更新 | 可使用 domain 和 entity，禁止依赖 controller、service 和 dto |
-| `src/main/resources/templates/` | Thymeleaf 展示和表单 | 读取页面模型，状态变化使用 POST，表单保留 CSRF 保护 |
-| `src/main/resources/static/js/` | 浏览器输入反馈、图片预检 | 提交时由服务端再次校验必要字段和权限 |
+| `ad-platform/ui/src/` | Vue 组件、页面交互、表单反馈和图片预检 | 通过 api.js 调用 /api，状态变化使用 POST，携带 CSRF 请求头。服务端再次校验必要字段和权限 |
+| `ad-platform/ui/tests/` | Playwright 浏览器流程 | 使用根目录 check-ad.ps1 -Browser 在隔离库运行，禁止连接开发库 |
 | `db/` | 按编号排序的 MySQL 初始化脚本 | 新变更追加脚本，分别验证空库与已有库的升级方案 |
 | `src/test/java/com/example/adplatform/` | Service 测试放 service，MockMvc 测试放 controller，共用数据见 AdFixture | 使用独立测试数据，写库测试回滚，禁止依赖用例执行顺序 |
 
@@ -42,7 +42,7 @@
 ## 验收和版本管理
 
 - 在根目录运行 `./check-ad.ps1`。检查失败时说明原因和复测结果。CI 使用同一脚本，入口是 [ad-check.yml](.github/workflows/ad-check.yml)。
-- 脚本只检查约定包之间的直接 import。全限定类名、间接调用、变量命名和页面交互需另行审查。JS 语法通过后仍须验证浏览器行为。
+- 脚本只检查约定包之间的直接 import。全限定类名、间接调用、变量命名和页面交互需另行审查。JS 语法与 Vue 构建通过后仍须验证浏览器行为。页面或接口变动同步维护 MockMvc 和 Playwright 的相关断言。
 - 每个任务写出「给定条件 → 执行动作 → 可验证结果」。按变更覆盖正常、非法输入、权限和重复操作。后端注明状态码、页面提示和数据是否变化，前端注明可见结果。
 - 独立功能从同步后的 main 创建 `feature/` 或 `fix/` 分支。依赖未合并改动时注明基线和目标分支。一个提交聚焦一个目的，推送前检查暂存差异和测试。PR 使用[任务模板](.github/pull_request_template.md)，合并后再同步 main。
 
