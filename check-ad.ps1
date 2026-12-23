@@ -1,4 +1,4 @@
-param([switch]$Offline)
+param([switch]$Offline, [switch]$Browser)
 
 $ErrorActionPreference = 'Stop'
 & (Join-Path $PSScriptRoot 'use-jdk.ps1')
@@ -29,11 +29,12 @@ git -C $PSScriptRoot diff --check HEAD
 if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
 if (git -C $PSScriptRoot ls-files -- .env) { throw '.env must not be tracked' }
 Test-AdLayers
-foreach ($js in Get-ChildItem (Join-Path $src 'resources/static/js') -File -Recurse -Filter '*.js') {
+foreach ($js in Get-ChildItem (Join-Path $PSScriptRoot 'ad-platform/ui/src') -File -Recurse -Filter '*.js') {
     node --check $js.FullName
     if ($LASTEXITCODE -ne 0) { throw "Invalid JavaScript: $($js.Name)" }
 }
 
+& (Join-Path $PSScriptRoot 'build-ui.ps1') -Offline:$Offline
 Write-Host '[2/3] Starting an isolated MySQL database'
 $saved = @{}
 foreach ($key in 'MYSQL_PASSWORD','AD_DB_PASSWORD','SPRING_DATASOURCE_URL','SPRING_DATASOURCE_USERNAME','SPRING_DATASOURCE_PASSWORD') {
@@ -69,6 +70,16 @@ try {
     if ($Offline) { $opts += '-o' }
     mvn @opts test
     if ($LASTEXITCODE -ne 0) { throw 'Maven tests failed' }
+    if ($Browser) {
+        Push-Location (Join-Path $PSScriptRoot 'ad-platform/ui')
+        try {
+            $npm = if ($env:OS -eq 'Windows_NT') { 'npm.cmd' } else { 'npm' }
+            & $npm test
+            if ($LASTEXITCODE) { throw 'Browser tests failed' }
+        } finally {
+            Pop-Location
+        }
+    }
 } finally {
     foreach ($key in $saved.Keys) {
         [Environment]::SetEnvironmentVariable($key, $saved[$key], 'Process')

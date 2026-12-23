@@ -30,8 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class DbLoginTest {
 
-    private static final String LIST = "/advertiser/ads";
-    private static final String REVIEW = "/admin/ads/pending";
+    private static final String LIST = "/api/advertiser/ads";
+    private static final String REVIEW = "/api/admin/ads/pending";
 
     @Autowired
     private MockMvc mvc;
@@ -55,9 +55,11 @@ class DbLoginTest {
         UserFixture.addUser(jdbc, login, "ADVERTISER", 2L);
         var own = AdFixture.pending(ads, 2L);
         var other = AdFixture.pending(ads, 1L);
+        mvc.perform(get("/api/session").headers(basic(login, UserFixture.PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(login)));
         mvc.perform(get(LIST).headers(basic(login, UserFixture.PASSWORD)).param("merchantId", "1"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(login)))
                 .andExpect(content().string(containsString(own.getName())))
                 .andExpect(content().string(not(containsString(other.getName()))));
     }

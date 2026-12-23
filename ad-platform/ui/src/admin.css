@@ -1,5 +1,5 @@
-header { flex-wrap: wrap; padding-block: 0; }
-header .brand { padding-block: 16px; }
+header.admin { flex-wrap: wrap; padding-block: 0; }
+header.admin .brand { padding-block: 16px; }
 nav { display: flex; gap: 24px; }
 nav a { color: var(--muted); text-decoration: none; font-weight: 600; }
 header nav a { padding: 18px 2px 15px; border-bottom: 3px solid transparent; }

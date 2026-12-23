@@ -31,8 +31,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class MemberMvcTest {
 
-    private static final String LIST = "/admin/members";
-    private static final String ADS = "/advertiser/ads";
+    private static final String LIST = "/api/admin/members";
+    private static final String ADS = "/api/advertiser/ads";
 
     @Autowired
     private MockMvc mvc;
@@ -61,30 +61,28 @@ class MemberMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(name + "ADVERTISER")))
                 .andExpect(content().string(containsString(name + "PUBLISHER")))
-                .andExpect(content().string(containsString("电商")))
-                .andExpect(content().string(containsString("媒体")))
-                .andExpect(content().string(containsString(LIST + "/" + shop + "/disable")))
-                .andExpect(content().string(containsString("name=\"_csrf\"")));
+                .andExpect(jsonPath("$[0].id").isNumber())
+                .andExpect(jsonPath("$[0].enabled").isBoolean());
     }
 
     @Test
     void controlsShopLogin() throws Exception {
         mvc.perform(get(ADS).headers(staff)).andExpect(status().isOk());
         mvc.perform(change(shop, "disable").headers(admin))
-                .andExpect(redirectedUrl(LIST));
+                .andExpect(status().isOk());
         assertFalse(enabled(shop));
         mvc.perform(get(ADS).headers(staff)).andExpect(status().isUnauthorized());
         mvc.perform(change(shop, "enable").headers(admin))
-                .andExpect(redirectedUrl(LIST));
+                .andExpect(status().isOk());
         mvc.perform(get(ADS).headers(staff)).andExpect(status().isOk());
     }
 
     @Test
     void controlsMedia() throws Exception {
-        mvc.perform(change(media, "disable").headers(admin)).andExpect(redirectedUrl(LIST));
+        mvc.perform(change(media, "disable").headers(admin)).andExpect(status().isOk());
         assertFalse(enabled(media));
         assertTrue(enabled(shop));
-        mvc.perform(change(media, "enable").headers(admin)).andExpect(redirectedUrl(LIST));
+        mvc.perform(change(media, "enable").headers(admin)).andExpect(status().isOk());
         assertTrue(enabled(media));
     }
 
@@ -104,21 +102,23 @@ class MemberMvcTest {
     }
 
     @Test
-    void keepsFilter() throws Exception {
+    void filtersMedia() throws Exception {
         mvc.perform(get(LIST).headers(admin).param("type", "PUBLISHER"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(name + "PUBLISHER")))
                 .andExpect(content().string(not(containsString(name + "ADVERTISER"))));
         mvc.perform(change(media, "disable").headers(admin).param("type", "PUBLISHER"))
-                .andExpect(redirectedUrl(LIST + "?type=PUBLISHER"));
+                .andExpect(jsonPath("$.enabled").value(false));
+        mvc.perform(get(LIST).headers(admin).param("type", "PUBLISHER"))
+                .andExpect(content().string(not(containsString(name + "ADVERTISER"))));
     }
 
     @Test
     void ignoresRetry() throws Exception {
         mvc.perform(change(shop, "disable").headers(admin))
-                .andExpect(flash().attribute("msg", containsString("已停用")));
+                .andExpect(jsonPath("$.changed").value(true));
         mvc.perform(change(shop, "disable").headers(admin))
-                .andExpect(flash().attribute("msg", containsString("无需重复操作")));
+                .andExpect(jsonPath("$.changed").value(false));
         assertFalse(enabled(shop));
     }
 
@@ -127,8 +127,8 @@ class MemberMvcTest {
         String login = "user-" + UUID.randomUUID();
         UserFixture.addUser(jdbc, login, "ADVERTISER", shop);
         jdbc.update("UPDATE platform_users SET enabled = 0 WHERE username = ?", login);
-        mvc.perform(change(shop, "disable").headers(admin)).andExpect(redirectedUrl(LIST));
-        mvc.perform(change(shop, "enable").headers(admin)).andExpect(redirectedUrl(LIST));
+        mvc.perform(change(shop, "disable").headers(admin)).andExpect(status().isOk());
+        mvc.perform(change(shop, "enable").headers(admin)).andExpect(status().isOk());
         mvc.perform(get(ADS).headers(LoginFixture.basic(login, UserFixture.PASSWORD)))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get(ADS).headers(staff)).andExpect(status().isOk());
@@ -169,12 +169,13 @@ class MemberMvcTest {
     }
 
     @Test
-    void linksReview() throws Exception {
-        String pending = "/admin/ads/pending";
-        mvc.perform(get(pending).headers(admin))
-                .andExpect(content().string(containsString("href=\"" + LIST + "\"")));
-        mvc.perform(get(LIST).headers(admin))
-                .andExpect(content().string(containsString("href=\"" + pending + "\"")));
+    void opensPages() throws Exception {
+        for (String path : new String[]{"/admin/ads/pending", "/admin/members"}) {
+            mvc.perform(get(path).headers(admin))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("id=\"app\"")));
+            mvc.perform(get(path).headers(staff)).andExpect(status().isForbidden());
+        }
     }
 
     private long addMember(String type) {
@@ -187,10 +188,10 @@ class MemberMvcTest {
     }
 
     private MockHttpServletRequestBuilder change(long id, String action) throws Exception {
-        var page = mvc.perform(get(LIST).headers(admin).session(session))
+        var page = mvc.perform(get("/api/session").headers(admin).session(session))
                 .andExpect(status().isOk()).andReturn();
         var csrf = (CsrfToken) page.getRequest().getAttribute(CsrfToken.class.getName());
         return post(LIST + "/" + id + "/" + action).session(session)
-                .param(csrf.getParameterName(), csrf.getToken());
+                .header(csrf.getHeaderName(), csrf.getToken());
     }
 }

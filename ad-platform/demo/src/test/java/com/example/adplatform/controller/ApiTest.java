@@ -77,4 +77,39 @@ class ApiTest {
         mvc.perform(post("/api/admin/members/1/disable").headers(account(jdbc, "ADMIN", null)))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void guardsSession() throws Exception {
+        mvc.perform(get("/api/session")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/session").headers(account(jdbc, "ADVERTISER", 1L)))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", containsString("no-store")))
+                .andExpect(jsonPath("$.member").doesNotExist());
+    }
+
+    @Test
+    void guardsPages() throws Exception {
+        var admin = account(jdbc, "ADMIN", null);
+        var shop = account(jdbc, "ADVERTISER", 1L);
+        for (String path : new String[]{"/advertiser/ads", "/advertiser/ads/3/edit"}) {
+            mvc.perform(get(path)).andExpect(status().isUnauthorized());
+            mvc.perform(get(path).headers(admin)).andExpect(status().isForbidden());
+            mvc.perform(get(path).headers(shop)).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("id=\"app\"")));
+        }
+    }
+
+    @Test
+    void rejectsFilters() throws Exception {
+        mvc.perform(get("/api/admin/members?type=ADMIN").headers(account(jdbc, "ADMIN", null)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").isString());
+        mvc.perform(get("/api/advertiser/ads?status=UNKNOWN").headers(account(jdbc, "ADVERTISER", 1L)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void guardsUnknown() throws Exception {
+        mvc.perform(get("/api/unknown").headers(account(jdbc, "ADMIN", null)))
+                .andExpect(status().isForbidden());
+    }
 }
