@@ -21,7 +21,7 @@ docker compose up -d --no-recreate ad-platform-db
 if errorlevel 1 goto failed
 
 powershell.exe -NoLogo -NoProfile -Command ^
-    "& .\use-jdk.ps1;" ^
+    "try { & .\use-jdk.ps1 } catch { Write-Error $_; exit 1 };" ^
     "$cfg = docker compose config --format json | ConvertFrom-Json;" ^
     "$db = $cfg.services.'ad-platform-db'.environment;" ^
     "if (!$db.MYSQL_PASSWORD) { throw 'Check AD_DB_PASSWORD in .env' }" ^

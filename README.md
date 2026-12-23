@@ -6,7 +6,7 @@
 
 ## 先运行自动检查
 
-本项目用 JDK 21、Maven 3.9、Node.js 24、Git、PowerShell 和 Docker Linux 引擎验证。保持 Docker 运行，在仓库根目录执行以下命令。
+本项目用 JDK 25、Maven 3.9、Node.js 24、Git、PowerShell 和 Docker Linux 引擎验证。保持 Docker 运行，在仓库根目录执行以下命令。
 
 ```powershell
 .\check-ad.ps1
