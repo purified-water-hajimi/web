@@ -5,6 +5,7 @@ set "AD_DB_PASSWORD="
 set "AD_DB_ROOT_PASSWORD="
 set "AD_EDIT_MODE="
 if /i "%~1"=="merchant" set "AD_EDIT_MODE=1"
+if /i "%~1"=="merchants" set "AD_EDIT_MODE=2"
 if not exist ".env" (
     echo Missing .env next to start-ad.cmd.
     goto failed
@@ -39,11 +40,14 @@ powershell.exe -NoLogo -NoProfile -Command ^
     "$code = curl.exe --noproxy '*' -s -o NUL -w '%%{http_code}' --max-time 5 $url;" ^
     "if ($code -eq '200') { Write-Host 'Already running:' $url; if ($env:AD_EDIT_MODE) { Write-Host 'To enable editing or change the password, stop the running app first.' }; exit 0 }" ^
     "if ($code -ne '000') { throw ('Port 8081 returned HTTP ' + $code + '. Check the running application.') }" ^
-    "if ($env:AD_EDIT_MODE -and !$env:AD_MERCHANT_PASSWORD) {" ^
-    "    $pwdInput = Read-Host 'Choose a password for merchant (this run only)' -AsSecureString;" ^
-    "    $env:AD_MERCHANT_PASSWORD = [pscredential]::new('merchant', $pwdInput).GetNetworkCredential().Password;" ^
-    "    if ([string]::IsNullOrWhiteSpace($env:AD_MERCHANT_PASSWORD)) { throw 'Merchant password cannot be empty.' }" ^
-    "}" ^
+    "function Read-MerchantPassword($name) {" ^
+    "    $pwdInput = Read-Host ('Choose a password for ' + $name + ' (this run only)') -AsSecureString;" ^
+    "    $secret = [pscredential]::new($name, $pwdInput).GetNetworkCredential().Password;" ^
+    "    if ([string]::IsNullOrWhiteSpace($secret)) { throw 'Merchant password cannot be empty.' }" ^
+    "    return $secret;" ^
+    "};" ^
+    "if ($env:AD_EDIT_MODE -and !$env:AD_MERCHANT_PASSWORD) { $env:AD_MERCHANT_PASSWORD = Read-MerchantPassword 'merchant' }" ^
+    "if ($env:AD_EDIT_MODE -eq '2' -and !$env:AD_SECOND_PASSWORD) { $env:AD_SECOND_PASSWORD = Read-MerchantPassword 'merchant-b' }" ^
     "Write-Host 'After Started DemoApplication, open' $url;" ^
     "Write-Host 'Keep this window open. Press Ctrl+C to stop.';" ^
     "mvn.cmd -f .\ad-platform\demo\pom.xml spring-boot:run;" ^

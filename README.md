@@ -1,6 +1,6 @@
 # 多站点广告精准投放生态圈
 
-当前模块是 [广告平台](ad-platform/demo)。商家可以提交和筛选广告，管理员可以批准广告或填写拒绝原因。商家仍使用固定演示编号。多角色登录、电商和媒体站、兴趣匹配与结算见[需求清单](docs/requirements.md)，目前尚未完整实现。
+当前模块是 [广告平台](ad-platform/demo)。商家可以提交和筛选广告，管理员可以批准广告或填写拒绝原因。支持两个内存演示账号，按登录身份隔离各自的广告。持久化会员管理、电商和媒体站、兴趣匹配与结算见[需求清单](docs/requirements.md)，目前尚未完整实现。
 
 ## 先运行自动检查
 
@@ -38,11 +38,17 @@ Windows 用户可以在仓库根目录运行以下启动脚本。
 
 先用 Ctrl+C 停止原应用，在仓库根目录执行 `.\start-ad.cmd merchant`。看到 `Choose a password for merchant` 时输入本次启动使用的密码。若进程已设置 `AD_MERCHANT_PASSWORD`，脚本沿用该值并跳过提示。等待 `Started DemoApplication` 后打开 [被拒广告](http://localhost:8081/advertiser/ads?status=REJECTED)。
 
-点击“修改并重新提交”，浏览器提示登录时输入 `merchant` 和本次启动的密码。若已在同一浏览器用管理员账号登录，可用隐私窗口单独测试商家。普通启动未配置商家密码时，列表显示“如何启用编辑”。演示账号只对应商家 1，请勿将密码提交到仓库。
+打开广告列表时用 `merchant` 和本次启动的密码登录，然后点击“修改并重新提交”。浏览器可能会记住 HTTP Basic 登录信息，测试不同账号时请用不同的浏览器会话。
+
+## 双商家验收
+
+运行 `.\start-ad.cmd merchants`，按提示依次为 `merchant` 和 `merchant-b` 设置临时密码。两个账号分别绑定商家 1 和 2。也可以提前设置进程环境变量 `AD_MERCHANT_PASSWORD` 和 `AD_SECOND_PASSWORD`，脚本只询问未设置的值。请勿将密码提交到仓库。
+
+用普通窗口和隐私窗口分别登录，访问相同的[广告列表](http://localhost:8081/advertiser/ads)。页头显示当前账号。初始演示库里，商家 1 能看到篮球广告，商家 2 能看到咖啡机广告。用商家 2 创建一个名称唯一的广告，刷新商家 1 的列表，该广告只应出现在商家 2 的列表中。
 
 `GET /advertiser/ads/{id}/edit` 只为已认证的广告投放商读取本商家被拒广告的名称、拒绝原因、素材地址和预算。`POST /advertiser/ads/{id}/resubmit` 提交表单中的 `creativeUrl` 和 `budgetAmount`（元）。编号来自路径，商家身份由服务端限定。
 
-列表和创建广告仍允许匿名访问。两个 POST 都需要 CSRF 令牌。先访问 `GET /advertiser/ads`，保留会话 Cookie，提交时携带页面表单中的 `_csrf` 隐藏字段。自动化示例见 [AdvertiserAdControllerTest](ad-platform/demo/src/test/java/com/example/adplatform/controller/AdvertiserAdControllerTest.java)。
+启用任一商家账号后，列表、创建、编辑和重新提交都要求登录，广告归属由服务端根据账号确定。两个密码都未配置时保留本地演示模式，匿名访问者可以查看和创建商家 1 的广告，不能编辑。仅在本机演示环境使用该模式。两个 POST 均需同一会话的 CSRF 令牌，浏览器表单自动携带。自动化示例见 [AdvertiserAdControllerTest](ad-platform/demo/src/test/java/com/example/adplatform/controller/AdvertiserAdControllerTest.java)。
 
 | 重新提交的结果 | HTTP 响应 |
 | --- | --- |

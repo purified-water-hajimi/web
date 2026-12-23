@@ -38,11 +38,11 @@ class AdvertiserAdServiceTest {
         long id = ad.getId();
         long count = ads.count();
 
-        assertTrue(adSvc.resubmitAd(id, " " + IMG + " ", BUDGET));
+        assertTrue(adSvc.resubmitAd(1L, id, " " + IMG + " ", BUDGET));
         Snapshot saved = read(id);
         assertEquals(new Snapshot(ad.getName(), "PENDING", null, IMG, BUDGET), saved);
 
-        assertFalse(adSvc.resubmitAd(id, "https://example.org/second.jpg", BigDecimal.ONE));
+        assertFalse(adSvc.resubmitAd(1L, id, "https://example.org/second.jpg", BigDecimal.ONE));
         assertEquals(saved, read(id));
         assertEquals(count, ads.count());
     }
@@ -52,7 +52,7 @@ class AdvertiserAdServiceTest {
         long id = rejected(2L).getId();
         Snapshot before = read(id);
 
-        assertFalse(adSvc.resubmitAd(id, IMG, BUDGET));
+        assertFalse(adSvc.resubmitAd(1L, id, IMG, BUDGET));
         assertEquals(before, read(id));
     }
 
@@ -60,12 +60,12 @@ class AdvertiserAdServiceTest {
     void keepsPendingAndApprovedAds() {
         long id = AdFixture.pending(ads, 1L).getId();
         Snapshot pending = read(id);
-        assertFalse(adSvc.resubmitAd(id, IMG, BUDGET));
+        assertFalse(adSvc.resubmitAd(1L, id, IMG, BUDGET));
         assertEquals(pending, read(id));
 
         assertEquals(1, ads.approvePendingAd(id));
         Snapshot approved = read(id);
-        assertFalse(adSvc.resubmitAd(id, IMG, BUDGET));
+        assertFalse(adSvc.resubmitAd(1L, id, IMG, BUDGET));
         assertEquals(approved, read(id));
     }
 
@@ -74,8 +74,8 @@ class AdvertiserAdServiceTest {
         long id = rejected(1L).getId();
         Snapshot before = read(id);
 
-        assertThrows(IllegalArgumentException.class, () -> adSvc.resubmitAd(id, "bad", BUDGET));
-        assertThrows(IllegalArgumentException.class, () -> adSvc.resubmitAd(id, IMG, BigDecimal.ZERO));
+        assertThrows(IllegalArgumentException.class, () -> adSvc.resubmitAd(1L, id, "bad", BUDGET));
+        assertThrows(IllegalArgumentException.class, () -> adSvc.resubmitAd(1L, id, IMG, BigDecimal.ZERO));
         assertEquals(before, read(id));
     }
 

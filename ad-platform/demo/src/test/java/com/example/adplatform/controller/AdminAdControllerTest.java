@@ -36,7 +36,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = "spring.security.user.password=${random.uuid}")
+@SpringBootTest(properties = {"spring.security.user.password=${random.uuid}",
+        "ad.merchant.password=", "ad.second.password="})
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @Transactional
 class AdminAdControllerTest {

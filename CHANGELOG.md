@@ -2,6 +2,12 @@
 
 ## 12.21
 
+- **按登录账号隔离两家演示商户的广告。**
+
+  - **实现** `MerchantAccounts.java` 绑定两个内存账号和商家编号，`SecurityConfig.java` 在启用账号后保护商家页面。`AdvertiserAdController.java` 从 Spring Security 提供的 Principal 取得登录身份，`AdvertiserAdService.java` 将对应商家编号用于查询、创建、编辑和条件更新。页面显示登录账号，`start-ad.cmd merchants` 可启用双账号演示。
+  - **验收** `AdvertiserAdControllerTest.java` 验证商家 B 登录后即使提交 `merchantId=1`，数据库中的归属仍为 2。商家 B 修改商家 A 的广告返回 403，原记录不变。JDK 21 和 25 下各通过 43 个测试，两个独立的 Chrome 会话分别看到篮球广告和咖啡机广告。
+  - **范围** 基于 PR #3 的版本开发。未接入数据库会员表。未设置任何商家密码时仍保留本机匿名演示模式。
+
 - **商家可以在广告列表中修改被拒广告并重新提交。**
 
   - **页面和交互** `ads.html` 复用创建与编辑表单，`ads.css` 适配宽屏和手机。编辑时展示原名称、拒绝原因和已有素材、预算。输入无效时保留本次输入。成功后重定向到待审核列表并高亮原编号，刷新后提示消失。
