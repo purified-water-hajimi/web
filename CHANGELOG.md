@@ -1,5 +1,17 @@
 # 更新日志
 
+## 12.23
+
+- **依次合入双商家隔离和账号数据层。** [PR #4](https://github.com/purified-water-hajimi/web/pull/4) 与 [PR #5](https://github.com/purified-water-hajimi/web/pull/5) 各通过 2 项 GitHub 检查，分别合入为 `883dd6b` 和 `3496887`。同步主分支后从后者开始开发账号服务。
+
+- **新增数据库账号登录资格判断，网站暂时沿用内存登录。**
+
+  - **对应文件** `AccountService.java` 在只读事务里查询账号，检查个人和会员状态。`LoginUser.java` 保留角色、会员编号以及认证所需的密码哈希。`docs/accounts.md` 说明启用条件及网站接入范围。
+  - **技术与设计** 在 `AccountServiceTest.java` 中将加载方法交给 Spring Security 的 `DaoAuthenticationProvider`，由框架校验密码，`ProviderManager` 在成功后清除凭据。`UserFixture.java` 为不同测试生成共用的随机测试密码及哈希，测试写库后回滚。
+  - **验收** 首批 7 项覆盖三种角色、员工或媒体停用、密码错误和未知账号。首次发现 3 条角色断言误把列表与集合直接比较，修正为比较完整权限集合。追加 3 项覆盖管理员停用、整家商户停用影响范围和同角色不同会员。Java 21 与 25 下各运行 66 项测试，全部通过。未切换网页认证。
+
+- **更新测试流程。** `AGENTS.md` 约定后续每个功能先写首批样例，实现后补充边界和异常样例，两批与已有测试一起验收。
+
 ## 12.21
 
 - **新增按用户名读取账号、角色和会员的查询。**

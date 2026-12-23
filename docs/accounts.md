@@ -48,7 +48,7 @@ erDiagram
 
 ## 为什么这样设计
 
-- **账号与会员分开。** 员工离职时只需停用个人账号，广告继续归属原商家。会员整体停用时，后续登录逻辑还应检查会员状态。表里的开关本身不会拦截 HTTP 请求。
+- **账号与会员分开。** 员工离职时只需停用个人账号，广告继续归属原商家。数据库账号服务会同时检查个人和会员状态。表里的开关本身不会拦截 HTTP 请求。
 - **当前一个账号对应一个角色。** 在用户表中存角色代码，外键指向角色表。修改中文显示名只需改一行。三种角色的具体接口权限仍由 Spring Security 实施。若将来同一账号必须同时担任多个角色，再引入用户角色关联表并调整会员约束。
 - **角色和数据范围分别判断。** 角色决定能否提交广告，会员编号决定能提交或修改哪家的广告。商家查询应将登录账号的 `member_id` 用于匹配 `ads.merchant_id`，不能用账号本身的 `id`。本次未对旧广告表新增外键。
 - **管理员没有会员归属。** `CHECK` 要求管理员的会员编号为空，商家和媒体的会员编号必填。组合外键同时核对会员编号和角色代码，避免把广告投放商绑定到媒体会员。为此会员表需要对应的唯一索引。当前商家和媒体各有一种业务角色。
@@ -85,6 +85,23 @@ WHERE u.username = ?
 管理员没有所属会员，`LEFT JOIN` 仍保留账号行。问号代表绑定的用户名。具体 SQL 由 Hibernate 决定，加载要求由实体图指定。查到停用账号时保留它的状态，是否允许登录由后续认证逻辑决定。目前网站仍使用内存登录。
 
 [UserRepositoryTest.java](../ad-platform/demo/src/test/java/com/example/adplatform/repository/UserRepositoryTest.java) 验证两个相似用户名能区分、管理员无会员、停用账号可读、未知用户名返回空结果。前两项在读取关联字段前调用 `em.clear()`，使已查出的对象脱离当前持久化上下文，避免测试因会话内还能补查数据而误判通过。
+
+## 登录资格与密码校验
+
+[AccountService.java](../ad-platform/demo/src/main/java/com/example/adplatform/service/AccountService.java) 在只读事务中调用 `findByUsername`。它从数据库读取身份和归属，按以下规则生成供认证使用的 [LoginUser](../ad-platform/demo/src/main/java/com/example/adplatform/service/LoginUser.java)。
+
+| 账号 | 所属会员 | 服务交给认证组件的状态 |
+| --- | --- | --- |
+| 启用的管理员 | 无 | 启用，会员编号为空 |
+| 启用的商家或媒体员工 | 类型匹配且启用 | 启用，保留自己的会员编号 |
+| 已停用的员工 | 会员仍然启用 | 该员工停用，其他员工分别判断 |
+| 启用的员工 | 会员已停用 | 停用，即使密码正确也无法通过认证 |
+
+例如两个商家员工都有 `ROLE_ADVERTISER`，一个属于商家 1，另一个属于商家 2。登录身份保留各自的 `memberId`，后续广告查询可以据此限制数据范围。管理员没有会员编号，不能把空编号当作默认商家。
+
+在 [AccountServiceTest.java](../ad-platform/demo/src/test/java/com/example/adplatform/service/AccountServiceTest.java) 中，`accountSvc::loadUserByUsername` 提供了 Spring Security 所需的 `UserDetailsService` 实现。认证组件校验密码，成功后 `ProviderManager` 清除登录对象里的密码哈希。账号不存在时服务抛出 `UsernameNotFoundException`，测试中的认证组件将它和密码错误统一为 `BadCredentialsException`。
+
+**当前接入范围** 这条数据库认证流程在集成测试中运行。网站仍使用内存账号。直接注册新的 `UserDetailsService` 会使 Spring Boot 停用默认内存账号配置，而 `MerchantAccounts` 仍依赖它。切换网站前需要准备可登录的数据库账号，并将商家归属读取一起接到新身份上。
 
 ## 初始化和升级
 
