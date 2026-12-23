@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>会员管理 · 广告投放平台</title>
+    <link rel="stylesheet" th:href="@{/css/ads.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<header th:replace="~{admin/nav :: bar('members')}"></header>
+<main>
+    <div class="heading">
+        <h1>会员管理</h1>
+        <nav class="tabs" aria-label="会员类型">
+            <a th:href="@{/admin/members}" th:attr="aria-current=${type == '' ? 'page' : null}">全部</a>
+            <a th:href="@{/admin/members(type='ADVERTISER')}"
+               th:attr="aria-current=${type == 'ADVERTISER' ? 'page' : null}">电商</a>
+            <a th:href="@{/admin/members(type='PUBLISHER')}"
+               th:attr="aria-current=${type == 'PUBLISHER' ? 'page' : null}">媒体</a>
+        </nav>
+    </div>
+    <p th:if="${msg}" class="success" role="status" th:text="${msg}"></p>
+    <section class="listing" aria-label="会员列表">
+        <p class="empty" th:if="${rows.isEmpty()}"
+           th:text="${type == 'PUBLISHER' ? '暂无媒体会员。' : (type == 'ADVERTISER' ? '暂无电商会员。' : '暂无会员。')}"></p>
+        <table th:unless="${rows.isEmpty()}">
+            <thead>
+            <tr>
+                <th scope="col" th:text="|会员名称（${rows.size()}）|"></th>
+                <th scope="col">类型</th>
+                <th scope="col">登录状态</th>
+                <th scope="col">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${rows}" th:classappend="${row.id() == savedId} ? 'saved'">
+                <th scope="row">
+                    <span th:text="${row.name()}"></span>
+                    <small th:text="|会员 #${row.id()}|"></small>
+                </th>
+                <td th:text="${row.label()}"></td>
+                <td>
+                    <span class="status" th:classappend="${row.enabled()} ? 'on' : 'off'"
+                          th:text="${row.enabled()} ? '已启用' : '已停用'"></span>
+                </td>
+                <td class="controls">
+                    <details th:if="${row.enabled()}">
+                        <summary th:aria-label="|停用 ${row.name()}|">停用</summary>
+                        <form th:action="@{/admin/members/{id}/disable(id=${row.id()})}" method="post">
+                            <input type="hidden" name="type" th:value="${type}">
+                            <p th:text="|停用后，${row.name()} 的所有员工将无法登录。|"></p>
+                            <button type="submit" class="danger">确认停用</button>
+                        </form>
+                    </details>
+                    <form th:unless="${row.enabled()}" th:action="@{/admin/members/{id}/enable(id=${row.id()})}" method="post">
+                        <input type="hidden" name="type" th:value="${type}">
+                        <button type="submit" class="primary" th:aria-label="|启用 ${row.name()}|">启用</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+    <p class="note">停用会员会限制该组织所有账号的访问。重新启用后，单独停用的员工账号仍保持停用。</p>
+</main>
+</body>
+</html>

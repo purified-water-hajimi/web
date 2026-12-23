@@ -2,6 +2,19 @@
 
 ## 12.23
 
+- **管理员可以查看、筛选、停用和恢复电商及媒体会员。**
+
+  - **页面与请求** `nav.html` 给 `pending-ads.html` 和 `members.html` 提供统一入口，`admin.css` 区分当前栏目和操作结果。停用前显示组织名称和影响范围。`MemberController.java` 在 POST 后重定向回原筛选列表，显示一次操作提示。
+  - **业务与数据** `MemberService.java` 将会员整理为 `MemberRow.java`。`MemberRepo.java` 用编号和目标状态作更新条件，重复停用不会把会员重新启用。复用登录服务对组织和个人的双重检查，只修改会员状态，保留员工原有设置，无需迁移数据库。
+  - **测试** 改动前 79 项通过。`MemberMvcTest.java` 先写 5 项，旧代码有 4 项因缺少接口返回 404，缺少 CSRF 令牌的用例已通过。实现后再加 9 项，覆盖重复操作、筛选、个人停用、权限、非法输入和导航等。合计 93 项通过，无失败、错误或跳过。
+  - **实际请求** 用独立 MySQL 和临时端口启动网站，提交真实表单并检查跳转和提示。停用会员 1 后，`merchant` 从 200 变为 401，`merchant-b` 仍为 200。重新启用后前者恢复 200。未手动检查浏览器布局。详见[会员管理笔记](docs/知识点/09-会员管理.md)。
+
+- **合入数据库登录。** [PR #6](https://github.com/purified-water-hajimi/web/pull/6) 的两个检查通过，按确认的版本 `c52ed43` 合入 `main`，生成合并提交 `6e87c2e`。会员管理基于此版本独立开发。
+
+- **项目统一使用 Java 25。** 将工作区已有的 `pom.xml` 和 `ad-check.yml` 版本变更纳入项目。现在 Maven 编译目标和 CI 都为 25。调整 `use-jdk.ps1`，让 `start-ad.cmd` 和 `check-ad.ps1` 选中相同主版本并同步设置进程的 `JAVA_HOME` 和 `Path`。没有匹配的 JDK 时停止并提示。
+
+  - **验证** 复现了 Maven 使用 25 而终端 Java 使用 21 的情况。修复后两者均为 25.0.1，另测缺少 JDK、重复执行和终端配置。用独立副本通过 93 项测试，并从 Spring Boot 日志确认运行版本。检查方法见[本地环境](docs/知识点/08-本地环境.md)。
+
 - **将 Spring Security 的 HTTP Basic 登录接到 MySQL。**
 
   - **认证与数据范围** `AccountService` 实现 `UserDetailsService`，由 `SecurityConfig` 配置密码校验和角色限制。`MerchantController` 从认证对象取得会员编号。移除 `MerchantAccounts` 的内存映射、匿名访问商家 1 的入口及 `ads.html` 的旧提示。
@@ -66,6 +79,12 @@
   - **验证结果** `AdvertiserAdControllerTest.java` 新增 9 个测试。MockMvc 从列表页获取会话和令牌，模拟登录及提交，直接查询隔离 MySQL 核对数据。改动前 28 个测试通过，改动后 JDK 25 工作区与 JDK 21 暂存版本均通过 37 个测试，无失败、错误或跳过。
 
 ## 12.20
+
+- **升级 Java 运行时到 25。**
+
+  - **对应文件** `ad-platform/demo/pom.xml`、`.github/workflows/ad-check.yml`、`README.md`。
+  - **技术与设计** Maven 模块目标和 GitHub Actions 分别将 Java 21 更新为 Java 25，README 固化新的验证环境；应用代码、依赖和业务行为保持不变。
+  - **验证结果** 使用 JDK 25 编译主源与测试源，并通过隔离 MySQL 的 `check-ad.ps1` 复测。验收证据以升级完成后的进度记录为准。
 
 - **新增商家重新提交被拒广告的后端逻辑。**
 

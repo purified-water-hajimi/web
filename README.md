@@ -1,12 +1,12 @@
 # 多站点广告精准投放生态圈
 
-当前模块是 [广告平台](ad-platform/demo)。商家可以提交和筛选广告，管理员可以批准广告或填写拒绝原因。Spring Security 从 MySQL 读取账号，按登录身份隔离商家的广告。持久化会员管理、电商和媒体站、兴趣匹配与结算见[需求清单](docs/requirements.md)，目前尚未完整实现。
+当前模块是 [广告平台](ad-platform/demo)。商家可以提交、筛选广告和重新提交被拒广告。管理员可以审核广告，查看、启用和停用电商及媒体会员。Spring Security 从 MySQL 读取账号，按登录身份隔离商家的广告。电商和媒体站、兴趣匹配与结算的规划见[需求清单](docs/requirements.md)。
 
 学习材料见[项目知识点](docs/知识点/README.md)。
 
 ## 先运行自动检查
 
-本项目用 JDK 21、Maven 3.9、Node.js 24、Git、PowerShell 和 Docker Linux 引擎验证。保持 Docker 运行，在仓库根目录执行以下命令。
+本项目用 JDK 25、Maven 3.9、Node.js 24、Git、PowerShell 和 Docker Linux 引擎验证。保持 Docker 运行，在仓库根目录执行以下命令。
 
 ```powershell
 .\check-ad.ps1
@@ -36,12 +36,21 @@ Windows 用户可以在仓库根目录运行以下启动脚本。
 | --- | --- |
 | 商家广告 | [我的广告](http://localhost:8081/advertiser/ads) 使用 `merchant` 或 `merchant-b` 登录，可提交、筛选和编辑被拒广告 |
 | 管理员审核 | [待审核广告](http://localhost:8081/admin/ads/pending) 使用 `admin` 登录 |
+| 管理员会员管理 | [会员管理](http://localhost:8081/admin/members) 使用 `admin` 登录，可按电商和媒体筛选 |
 
 ## 首次登录与重启
 
 在仓库根目录执行 `.\start-ad.cmd`。当 `platform_users` 为空时，依次为 `admin`、`merchant`、`merchant-b` 设置网站密码。输入时不回显。使用各自独立的强密码，避免空白密码，UTF-8 编码后不能超过 72 字节。不要使用 MySQL 密码。两个商家账号分别绑定会员 1、2。
 
 启动完成后打开上表对应地址，用浏览器弹出的登录框输入账号和密码。重启仍使用原密码。已有任何账号时，脚本不会补建账号、重置密码或恢复停用状态。原来的 `merchant`、`merchants` 启动参数不再需要。直接执行 Maven 启动不会提示创建账号。此项目使用 HTTP Basic，仅在本机练习。联网部署前需配置 HTTPS。
+
+## 会员管理验收
+
+1. 用 `admin` 打开会员管理。默认演示库只有两家电商，选择媒体时显示“暂无媒体会员”。自动化测试会单独创建媒体数据。
+2. 在另一个浏览器或隐私窗口用 `merchant` 打开广告列表。管理员确认停用会员 1 后，重新请求商家页应收到 401，浏览器可能再次弹出登录框。会员 2 的 `merchant-b` 仍能访问。
+3. 管理员重新启用会员 1 后，`merchant` 可用原密码登录。已有的个人停用状态、广告审核结果和预算保持不变。
+
+接口、状态码与重复提交的处理见[会员管理笔记](docs/知识点/09-会员管理.md)。测试见 [MemberMvcTest](ad-platform/demo/src/test/java/com/example/adplatform/controller/MemberMvcTest.java)。
 
 ## 双商家验收
 
