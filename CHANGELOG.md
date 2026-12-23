@@ -2,6 +2,24 @@
 
 ## 12.21
 
+- **新增按用户名读取账号、角色和会员的查询。**
+
+  - **对应文件** `UserRepository.java` 提供账号查询，`UserRepositoryTest.java` 验证查询结果，`docs/accounts.md` 记录方法名和 SQL 的对应关系。两组测试通过 `UserFixture.java` 共用创建账号的逻辑，`AccountSchemaTest.java` 继续覆盖表约束和实体映射。
+  - **技术与设计** Spring Data JPA 从 `findByUsername` 推导查询条件，用 `Optional` 表达查无此人。本次查询通过 `@EntityGraph` 加载角色和会员，账号停用状态留给后续认证逻辑判断。接口只开放按用户名查询。
+  - **验收** 在隔离 MySQL 中验证相似用户名、无会员的管理员、停用账号及不存在的用户名。Hibernate 日志显示按用户名绑定参数，左连接会员表，保留没有会员的管理员。Java 21 和 25 下均通过全部 56 项测试，原有 52 项无回归。网站登录方式未变。
+
+- **将账号、角色和会员三张表映射成 Java 实体。**
+
+  - **对应文件** `PlatformUser.java`、`PlatformRole.java`、`PlatformMember.java`、`AccountSchemaTest.java`、`docs/accounts.md` 和 `README.md`。现有登录仍使用内存账号。
+  - **技术与设计** 用 JPA 的 `@ManyToOne` 和 `@JoinColumn` 从账号单向关联角色和会员。每个账号必须有角色，管理员允许无会员。账号和会员各自保留启用状态，方便区分员工离职和整家会员停用。关联按需加载，避免在角色和会员中额外维护账号列表。
+  - **验收** 新增 3 项映射测试，用 JDBC 插入记录，再由 Hibernate 读取管理员、停用的商家账号和所属媒体已停用的账号。Java 21 与 25 下均通过全部 52 项测试。开发库备份后单独执行 004，原有 9 条广告逐条比对一致，只读连接的 Spring 启动校验通过。
+
+- **为广告平台新增用户、角色与会员表，保留当前内存登录。**
+
+  - **对应文件** `004_platform_accounts.sql`、`AccountSchemaTest.java`、`docs/accounts.md` 和 `README.md`。文档包含表关系图和旧库升级方法。
+  - **技术与设计** 账号用于登录，角色区分系统管理员、广告投放商和广告位提供者，会员编号划分数据范围。一个会员可关联多个账号。用唯一索引防止重复用户名，用检查约束和组合外键限制角色与会员归属。不预置密码，不改动广告表。
+  - **验收** 新增 6 个 MySQL 约束测试，完整测试从 43 个增加到 49 个，全部通过。另在临时旧库中验证 5 条广告升级前后完全一致，再次执行 004 后保留已修改的会员名称与停用状态。开发数据库未改动。
+
 - **按登录账号隔离两家演示商户的广告。**
 
   - **实现** `MerchantAccounts.java` 绑定两个内存账号和商家编号，`SecurityConfig.java` 在启用账号后保护商家页面。`AdvertiserAdController.java` 从 Spring Security 提供的 Principal 取得登录身份，`AdvertiserAdService.java` 将对应商家编号用于查询、创建、编辑和条件更新。页面显示登录账号，`start-ad.cmd merchants` 可启用双账号演示。
