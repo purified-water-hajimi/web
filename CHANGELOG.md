@@ -2,6 +2,14 @@
 
 ## 12.23
 
+- **新增管理员兴趣档案管理。** 在 [兴趣档案](http://localhost:8081/admin/interests) 按访客标识查询、首次设置和修正类目。切换标识时清空旧表单，避免把修改保存给另一个人。本次未接入电商上报和广告匹配。
+
+  - **数据层** `005_interests.sql`、`start-ad.cmd`、`Interest.java` 和 `InterestRepo.java` 以访客标识为主键，用 MySQL 冲突更新保证一人一行。临时旧库两次执行 005 后保留了 4 条广告、2 个会员和测试档案。
+  - **接口与展示** `InterestService.java` 校验访客和类目，`InterestApi.java` 提供 GET 和 POST，`PageApi.java`、`App.vue` 和 `Interests.vue` 接入管理员页面。附 [OpenAPI 文件](docs/interests.json)和[答辩笔记](docs/知识点/11-兴趣档案.md)。
+  - **测试** `InterestTest.java` 首批 5 项在旧版本中 3 项返回 404，另 2 项权限测试通过。实现后追加非法输入、重复保存、匿名访问和媒体越权 4 项。Java 25 全量 111 项通过，零失败、错误或跳过。`platform.spec.js` 增加切换访客、修改和刷新验证，Chrome 共 4 组通过。未在 Apifox 客户端实测导入。
+
+- **合入 Vue 和 REST 迁移。** [PR #8](https://github.com/purified-water-hajimi/web/pull/8) 两项 CI 通过，按确认的 `4d9f6a4` 合入主分支，合并提交 `881c9a8`。从该提交建立 `feature/interests`。
+
 - **将广告平台整体迁移到 Vue 3、Vite 和 Spring Boot REST。** 保留商家广告、编辑、审核、会员管理的网页地址和 8081 端口。数据库、Service、Repository 和站点边界保持不变。
 
   - **后端** `668de0b` 先在原页面旁增加 `AdApi.java`、`ReviewApi.java`、`MemberApi.java`、`SessionApi.java` 和 `ApiErrors.java`。业务接口返回 JSON，`SecurityConfig.java` 同时限制页面和接口的访问角色。商家身份从登录信息取得，POST 继续验证 CSRF 令牌。
