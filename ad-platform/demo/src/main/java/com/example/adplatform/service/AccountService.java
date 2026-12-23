@@ -1,12 +1,13 @@
 package com.example.adplatform.service;
 
 import com.example.adplatform.repository.UserRepository;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class AccountService {
+public class AccountService implements UserDetailsService {
 
     private final UserRepository userRepo;
 
@@ -14,6 +15,7 @@ public class AccountService {
         this.userRepo = userRepo;
     }
 
+    @Override
     @Transactional(readOnly = true)
     public LoginUser loadUserByUsername(String username) {
         var user = userRepo.findByUsername(username)

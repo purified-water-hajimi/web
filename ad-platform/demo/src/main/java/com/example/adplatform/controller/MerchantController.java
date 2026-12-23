@@ -1,14 +1,14 @@
 package com.example.adplatform.controller;
 
 import java.math.BigDecimal;
-import java.security.Principal;
 
-import com.example.adplatform.config.MerchantAccounts;
 import com.example.adplatform.domain.AdStatus;
 import com.example.adplatform.dto.AdEdit;
 import com.example.adplatform.service.AdvertiserAdService;
+import com.example.adplatform.service.LoginUser;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,38 +20,36 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-public class AdvertiserAdController {
+public class MerchantController {
 
     private final AdvertiserAdService adService;
-    private final MerchantAccounts accounts;
 
-    public AdvertiserAdController(AdvertiserAdService adService, MerchantAccounts accounts) {
+    public MerchantController(AdvertiserAdService adService) {
         this.adService = adService;
-        this.accounts = accounts;
     }
 
     @ModelAttribute("merchantName")
-    public String merchantName(Principal user) {
-        return user == null || !accounts.enabled() ? "演示模式" : user.getName();
+    public String merchantName(@AuthenticationPrincipal LoginUser user) {
+        return user.getUsername();
     }
 
     @GetMapping("/advertiser/ads")
     public String listAds(
-            Principal user,
+            @AuthenticationPrincipal LoginUser user,
             @RequestParam(name = "status", required = false) AdStatus status,
             Model model) {
-        return renderAds(model, accounts.idOf(user), status);
+        return renderAds(model, user.getMemberId(), status);
     }
 
     @PostMapping("/advertiser/ads")
     public String submitAd(
-            Principal user,
+            @AuthenticationPrincipal LoginUser user,
             @RequestParam(name = "name", defaultValue = "") String name,
             @RequestParam(name = "creativeUrl", defaultValue = "") String imgUrl,
             @RequestParam(name = "budgetAmount", defaultValue = "") String rawBudget,
             Model model,
             HttpServletResponse response) {
-        long merchantId = accounts.idOf(user);
+        long merchantId = user.getMemberId();
         try {
             adService.submitAd(merchantId, name, imgUrl, parseBudget(rawBudget));
         } catch (IllegalArgumentException ex) {
@@ -66,9 +64,9 @@ public class AdvertiserAdController {
     }
 
     @GetMapping("/advertiser/ads/{id}/edit")
-    public String editAd(Principal user, @PathVariable("id") long adId,
+    public String editAd(@AuthenticationPrincipal LoginUser user, @PathVariable("id") long adId,
             Model model, HttpServletResponse response) {
-        return renderEdit(model, response, accounts.idOf(user), adId);
+        return renderEdit(model, response, user.getMemberId(), adId);
     }
 
     private String renderEdit(Model model, HttpServletResponse response, long merchantId, long adId) {
@@ -90,14 +88,14 @@ public class AdvertiserAdController {
 
     @PostMapping("/advertiser/ads/{id}/resubmit")
     public String resubmitAd(
-            Principal user,
+            @AuthenticationPrincipal LoginUser user,
             @PathVariable("id") long adId,
             @RequestParam(name = "creativeUrl", defaultValue = "") String imgUrl,
             @RequestParam(name = "budgetAmount", defaultValue = "") String rawBudget,
             Model model,
             RedirectAttributes attrs,
             HttpServletResponse response) {
-        long merchantId = accounts.idOf(user);
+        long merchantId = user.getMemberId();
         if (!adService.ownsAd(merchantId, adId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
@@ -134,7 +132,6 @@ public class AdvertiserAdController {
     }
 
     private String renderAds(Model model, long merchantId, AdStatus status) {
-        model.addAttribute("editEnabled", accounts.enabled());
         model.addAttribute("ads", adService.findMyAds(merchantId, status));
         model.addAttribute("adStatuses", AdStatus.values());
         model.addAttribute("selectedStatus", status);
