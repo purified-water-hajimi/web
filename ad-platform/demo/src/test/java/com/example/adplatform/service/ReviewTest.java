@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 @Transactional
-class AdReviewServiceTest {
+class ReviewTest {
 
     @Autowired
     private AdReviewService reviewSvc;
@@ -26,7 +26,7 @@ class AdReviewServiceTest {
     private AdRepository ads;
 
     @Test
-    void approvesPendingAdOnlyOnce() {
+    void approvesOnce() {
         long adId = insertPendingAd();
 
         assertTrue(reviewSvc.approve(adId));
@@ -40,7 +40,7 @@ class AdReviewServiceTest {
     }
 
     @Test
-    void rejectsPendingAdAndKeepsFirstReason() {
+    void keepsFirstReason() {
         long adId = insertPendingAd();
 
         assertTrue(reviewSvc.reject(adId, "  图片未显示完整商品  "));
@@ -54,7 +54,7 @@ class AdReviewServiceTest {
     }
 
     @Test
-    void approvedAdDisappearsFromPendingList() {
+    void hidesApprovedAds() {
         long adId = insertPendingAd();
         String name = jdbc.queryForObject(
                 "SELECT name FROM ads WHERE id = ?", String.class, adId);

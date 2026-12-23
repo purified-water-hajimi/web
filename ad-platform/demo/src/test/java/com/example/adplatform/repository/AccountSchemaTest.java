@@ -36,7 +36,7 @@ class AccountSchemaTest {
     private final String login = "user-" + UUID.randomUUID();
 
     @Test
-    void readsAdminWithoutMember() {
+    void readsAdmin() {
         addUser(jdbc, login, "ADMIN", null);
         var user = readUser();
         assertEquals(login, user.getUsername());
@@ -47,7 +47,7 @@ class AccountSchemaTest {
     }
 
     @Test
-    void readsDisabledShopAccount() {
+    void readsDisabledUser() {
         long shopId = addMember("ADVERTISER");
         addUser(jdbc, login, "ADVERTISER", shopId);
         jdbc.update("UPDATE platform_users SET enabled = 0 WHERE username = ?", login);
@@ -60,7 +60,7 @@ class AccountSchemaTest {
     }
 
     @Test
-    void readsDisabledMediaMember() {
+    void readsDisabledMedia() {
         long mediaId = addMember("PUBLISHER");
         addUser(jdbc, login, "PUBLISHER", mediaId);
         jdbc.update("UPDATE platform_members SET enabled = 0 WHERE id = ?", mediaId);
@@ -77,7 +77,7 @@ class AccountSchemaTest {
     }
 
     @Test
-    void allowsAdminWithoutMember() {
+    void allowsUnboundAdmin() {
         addUser(jdbc, login, "ADMIN", null);
         assertEquals(1, jdbc.queryForObject("""
                 SELECT COUNT(*) FROM platform_users
@@ -86,7 +86,7 @@ class AccountSchemaTest {
     }
 
     @Test
-    void allowsTwoUsersInOneShop() {
+    void allowsCoworkers() {
         long shopId = addMember("ADVERTISER");
         addUser(jdbc, login, "ADVERTISER", shopId);
         addUser(jdbc, login + "-b", "ADVERTISER", shopId);
@@ -112,7 +112,7 @@ class AccountSchemaTest {
     }
 
     @Test
-    void separatesMediaFromShops() {
+    void checksMemberType() {
         long mediaId = addMember("PUBLISHER");
         assertRejected("ADVERTISER", mediaId, BAD_REFERENCE);
         assertRejected("PUBLISHER", 1L, BAD_REFERENCE);
@@ -120,7 +120,7 @@ class AccountSchemaTest {
     }
 
     @Test
-    void rejectsUnknownReferences() {
+    void rejectsUnknownIds() {
         assertRejected("UNKNOWN", 1L, BAD_REFERENCE);
         assertRejected("ADVERTISER", -1L, BAD_REFERENCE);
     }

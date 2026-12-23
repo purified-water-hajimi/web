@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 @Transactional
-class AdvertiserAdServiceTest {
+class MerchantAdTest {
 
     private static final String IMG = "https://example.org/new.jpg";
     private static final BigDecimal BUDGET = new BigDecimal("35.50");
@@ -33,7 +33,7 @@ class AdvertiserAdServiceTest {
     private JdbcTemplate jdbc;
 
     @Test
-    void resubmitsOriginalAdOnce() {
+    void resubmitsOnce() {
         Ad ad = rejected(1L);
         long id = ad.getId();
         long count = ads.count();
@@ -57,7 +57,7 @@ class AdvertiserAdServiceTest {
     }
 
     @Test
-    void keepsPendingAndApprovedAds() {
+    void keepsOtherStates() {
         long id = AdFixture.pending(ads, 1L).getId();
         Snapshot pending = read(id);
         assertFalse(adSvc.resubmitAd(1L, id, IMG, BUDGET));
@@ -70,7 +70,7 @@ class AdvertiserAdServiceTest {
     }
 
     @Test
-    void keepsRejectedAdOnInvalidInput() {
+    void rejectsBadInput() {
         long id = rejected(1L).getId();
         Snapshot before = read(id);
 

@@ -43,7 +43,7 @@ class AccountServiceTest {
     }
 
     @Test
-    void allowsAdminWithoutMember() {
+    void allowsAdmin() {
         addUser(jdbc, login, "ADMIN", null);
         var user = authenticate(login, UserFixture.PASSWORD);
         assertEquals(Set.of("ROLE_ADMIN"), AuthorityUtils.authorityListToSet(user.getAuthorities()));
@@ -51,7 +51,7 @@ class AccountServiceTest {
     }
 
     @Test
-    void keepsMerchantScopeAfterAuthentication() {
+    void keepsShopId() {
         addUser(jdbc, login, "ADVERTISER", 2L);
         var user = authenticate(login, UserFixture.PASSWORD);
         assertEquals(login, user.getUsername());
@@ -70,7 +70,7 @@ class AccountServiceTest {
     }
 
     @Test
-    void disablesOnlyOneEmployee() {
+    void disablesOneUser() {
         addUser(jdbc, login, "ADVERTISER", 1L);
         String colleague = login + "-b";
         addUser(jdbc, colleague, "ADVERTISER", 1L);
@@ -81,7 +81,7 @@ class AccountServiceTest {
     }
 
     @Test
-    void blocksUsersOfDisabledMember() {
+    void blocksDisabledMedia() {
         long mediaId = addMedia();
         addUser(jdbc, login, "PUBLISHER", mediaId);
         jdbc.update("UPDATE platform_members SET enabled = 0 WHERE id = ?", mediaId);
@@ -96,7 +96,7 @@ class AccountServiceTest {
     }
 
     @Test
-    void blocksOnlyTheDisabledShop() {
+    void isolatesDisabledShop() {
         String colleague = login + "-b";
         String other = login + "-c";
         addUser(jdbc, login, "ADVERTISER", 1L);
@@ -110,7 +110,7 @@ class AccountServiceTest {
     }
 
     @Test
-    void separatesUsersWithSameRole() {
+    void separatesShops() {
         String other = login + "-b";
         addUser(jdbc, login, "ADVERTISER", 1L);
         addUser(jdbc, other, "ADVERTISER", 2L);
@@ -129,7 +129,7 @@ class AccountServiceTest {
     }
 
     @Test
-    void hidesMissingUsernameDuringAuthentication() {
+    void hidesUnknownUser() {
         assertThrows(UsernameNotFoundException.class, () -> accountSvc.loadUserByUsername(login));
         assertThrows(BadCredentialsException.class, () -> authenticate(login, UserFixture.PASSWORD));
     }
