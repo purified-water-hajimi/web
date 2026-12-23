@@ -1,5 +1,28 @@
 # 更新日志
 
+## 12.23
+
+- **将 Spring Security 的 HTTP Basic 登录接到 MySQL。**
+
+  - **认证与数据范围** `AccountService` 实现 `UserDetailsService`，由 `SecurityConfig` 配置密码校验和角色限制。`MerchantController` 从认证对象取得会员编号。移除 `MerchantAccounts` 的内存映射、匿名访问商家 1 的入口及 `ads.html` 的旧提示。
+  - **首次启动** `start-ad.cmd` 仅在账号表为空时提示设置三个网站密码。`AccountSetup` 在事务中复核空表并对密码做哈希，`UserRepository.seedUsers` 一次写入三条记录。重启沿用原账号。开发库未写入测试账号。
+  - **测试先行** 旧实现跑 `DbLoginTest` 的 5 个核心样例有 4 个失败。初始化逻辑先写 2 项，再补 6 项边界用例。联调中强制无状态会话导致 5 个连续提交用例出现 403，恢复原表单会话策略，保留 CSRF 校验。同一会话里停用账号或修改密码后，旧凭据返回 401。
+  - **验收** `AdminMvcTest`、`MerchantMvcTest` 使用 `LoginFixture` 创建数据库身份。Java 21 与 25 各通过全部 79 项测试。使用随机初始化凭据和独立临时 MySQL 实际启动两次，第二次不再传入初始化密码。两次均验证匿名访问 401、三账号访问各自页面 200、商家进入审核页 403。未手动验证浏览器输入密码的交互。
+
+- **适配 Windows 本地 JDK。** `use-jdk.ps1` 供 `start-ad.cmd` 和 `check-ad.ps1` 使用。当默认 JDK 21 低于当前工作区目标 25 时，在本次进程内选用已安装的 Adoptium 25。未改变系统配置和仓库的 Java 目标版本。
+
+- **整理项目带教笔记和命名约定。** 在 [知识点目录](docs/知识点/README.md) 整理 8 个主题，更新 `AGENTS.md`、`README.md`、`docs/accounts.md`。缩短自定义控制器、测试类和方法名，保留框架规定的接口、异常类型与派生方法名。
+
+- **依次合入双商家隔离和账号数据层。** [PR #4](https://github.com/purified-water-hajimi/web/pull/4) 与 [PR #5](https://github.com/purified-water-hajimi/web/pull/5) 各通过 2 项 GitHub 检查，分别合入为 `883dd6b` 和 `3496887`。同步主分支后从后者开始开发账号服务。
+
+- **新增数据库账号登录资格判断，网站暂时沿用内存登录。**
+
+  - **对应文件** `AccountService.java` 在只读事务里查询账号，检查个人和会员状态。`LoginUser.java` 保留角色、会员编号以及认证所需的密码哈希。`docs/accounts.md` 说明启用条件及网站接入范围。
+  - **技术与设计** 在 `AccountServiceTest.java` 中将加载方法交给 Spring Security 的 `DaoAuthenticationProvider`，由框架校验密码，`ProviderManager` 在成功后清除凭据。`UserFixture.java` 为不同测试生成共用的随机测试密码及哈希，测试写库后回滚。
+  - **验收** 首批 7 项覆盖三种角色、员工或媒体停用、密码错误和未知账号。首次发现 3 条角色断言误把列表与集合直接比较，修正为比较完整权限集合。追加 3 项覆盖管理员停用、整家商户停用影响范围和同角色不同会员。Java 21 与 25 下各运行 66 项测试，全部通过。未切换网页认证。
+
+- **更新测试流程。** `AGENTS.md` 约定后续每个功能先写首批样例，实现后补充边界和异常样例，两批与已有测试一起验收。
+
 ## 12.21
 
 - **新增按用户名读取账号、角色和会员的查询。**

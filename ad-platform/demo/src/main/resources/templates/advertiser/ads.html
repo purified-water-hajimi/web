@@ -16,7 +16,7 @@
             </svg>
             广告投放平台
         </a>
-        <span th:text="${merchantName}">演示模式</span>
+        <span th:text="${merchantName}"></span>
     </header>
     <main th:classappend="${editing} ? 'editing'">
         <a class="back" th:if="${editing}" th:href="@{/advertiser/ads(status='REJECTED')}">‹ 返回被拒广告</a>
@@ -52,12 +52,8 @@
                             <td class="reason" th:text="${ad.reason() ?: '—'}"></td>
                             <td class="action">
                                 <th:block th:if="${ad.status().name() == 'REJECTED'}">
-                                    <a th:if="${editEnabled}" th:href="@{/advertiser/ads/{id}/edit(id=${ad.id()})}"
+                                    <a th:href="@{/advertiser/ads/{id}/edit(id=${ad.id()})}"
                                        th:aria-label="|修改并重新提交：${ad.name()}|">修改并重新提交</a>
-                                    <details th:unless="${editEnabled}">
-                                        <summary>如何启用编辑</summary>
-                                        <p>请停止应用，用 <code>.\start-ad.cmd merchant</code> 重新启动并设置临时密码。登录名为 merchant。</p>
-                                    </details>
                                 </th:block>
                                 <span th:unless="${ad.status().name() == 'REJECTED'}">—</span>
                             </td>

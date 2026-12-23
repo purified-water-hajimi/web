@@ -1,7 +1,5 @@
 package com.example.adplatform.controller;
 
-import java.util.List;
-
 import com.example.adplatform.AdFixture;
 import com.example.adplatform.domain.AdStatus;
 import com.example.adplatform.entity.Ad;
@@ -10,15 +8,12 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.security.autoconfigure.SecurityProperties;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.test.context.transaction.AfterTransaction;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,16 +26,14 @@ import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = {"spring.security.user.password=${random.uuid}",
-        "ad.merchant.password=", "ad.second.password="})
+@SpringBootTest
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @Transactional
-class AdminAdControllerTest {
+class AdminMvcTest {
 
     private static final String PENDING = "/admin/ads/pending";
 
@@ -54,17 +47,17 @@ class AdminAdControllerTest {
     private EntityManager em;
 
     @Autowired
-    private SecurityProperties security;
+    private JdbcTemplate jdbc;
 
     private final MockHttpSession session = new MockHttpSession();
-    private final HttpHeaders auth = new HttpHeaders();
+    private HttpHeaders auth;
     private String name;
     private Long adId;
     private String path;
 
     @BeforeEach
     void setUp() {
-        auth.setBasicAuth("admin", security.getUser().getPassword());
+        auth = LoginFixture.account(jdbc, "ADMIN", null);
         Ad ad = AdFixture.pending(ads, 1L);
         name = ad.getName();
         adId = ad.getId();
@@ -98,11 +91,9 @@ class AdminAdControllerTest {
     @Test
     void blocksAdvertiser() throws Exception {
         var csrf = formToken(path);
-        var user = UsernamePasswordAuthenticationToken.authenticated(
-                "merchant", null, List.of(new SimpleGrantedAuthority("ROLE_ADVERTISER")));
-        session.setAttribute(SPRING_SECURITY_CONTEXT_KEY, new SecurityContextImpl(user));
-        mvc.perform(get(PENDING).session(session)).andExpect(status().isForbidden());
-        mvc.perform(post(path).session(session).param("reason", "测试")
+        var merchant = LoginFixture.account(jdbc, "ADVERTISER", 1L);
+        mvc.perform(get(PENDING).headers(merchant).session(session)).andExpect(status().isForbidden());
+        mvc.perform(post(path).headers(merchant).session(session).param("reason", "测试")
                         .param(csrf.getParameterName(), csrf.getToken()))
                 .andExpect(status().isForbidden());
         assertPending();
@@ -153,7 +144,8 @@ class AdminAdControllerTest {
         Ad ad = ads.findById(adId).orElseThrow();
         assertEquals(AdStatus.REJECTED, ad.getStatus());
         assertEquals(reason, ad.getRejectionReason());
-        mvc.perform(get("/advertiser/ads").param("status", "REJECTED"))
+        mvc.perform(get("/advertiser/ads").headers(LoginFixture.account(jdbc, "ADVERTISER", 1L))
+                        .param("status", "REJECTED"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(name)))
                 .andExpect(content().string(containsString(reason)));

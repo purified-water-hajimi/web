@@ -1,23 +1,38 @@
 package com.example.adplatform.config;
 
+import com.example.adplatform.service.AccountSetup;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain adSecurity(HttpSecurity http, MerchantAccounts accounts) throws Exception {
+    @ConditionalOnProperty(name = "ad.init.enabled", havingValue = "true")
+    public ApplicationRunner initUsers(AccountSetup setup, Environment env) {
+        return args -> setup.init(env.getProperty("ad.init.admin"),
+                env.getProperty("ad.init.first"), env.getProperty("ad.init.second"));
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+    }
+
+    @Bean
+    public SecurityFilterChain adSecurity(HttpSecurity http) throws Exception {
         return http
                 .securityMatcher("/admin/**", "/advertiser/**")
                 .authorizeHttpRequests(rules -> {
                     rules.requestMatchers("/admin/**").hasRole("ADMIN");
-                    if (!accounts.enabled()) {
-                        rules.requestMatchers("/advertiser/ads").permitAll();
-                    }
                     rules.requestMatchers("/advertiser/ads", "/advertiser/ads/*/edit",
                             "/advertiser/ads/*/resubmit").hasRole("ADVERTISER");
                     rules.anyRequest().denyAll();

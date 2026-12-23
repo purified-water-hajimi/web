@@ -4,10 +4,25 @@ import java.util.Optional;
 
 import com.example.adplatform.entity.PlatformUser;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends Repository<PlatformUser, Long> {
 
     @EntityGraph(attributePaths = {"role", "member"})
     Optional<PlatformUser> findByUsername(String username);
+
+    long count();
+
+    @Modifying
+    @Query(value = """
+            INSERT INTO platform_users (username, password_hash, role_code, member_id)
+            VALUES ('admin', :admin, 'ADMIN', NULL),
+                   ('merchant', :first, 'ADVERTISER', 1),
+                   ('merchant-b', :second, 'ADVERTISER', 2)
+            """, nativeQuery = true)
+    void seedUsers(@Param("admin") String adminHash, @Param("first") String firstHash,
+                            @Param("second") String secondHash);
 }

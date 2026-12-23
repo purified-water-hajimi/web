@@ -3,9 +3,7 @@ setlocal
 pushd "%~dp0" || exit /b 1
 set "AD_DB_PASSWORD="
 set "AD_DB_ROOT_PASSWORD="
-set "AD_EDIT_MODE="
-if /i "%~1"=="merchant" set "AD_EDIT_MODE=1"
-if /i "%~1"=="merchants" set "AD_EDIT_MODE=2"
+set "AD_INIT_ENABLED="
 if not exist ".env" (
     echo Missing .env next to start-ad.cmd.
     goto failed
@@ -23,6 +21,7 @@ docker compose up -d --no-recreate ad-platform-db
 if errorlevel 1 goto failed
 
 powershell.exe -NoLogo -NoProfile -Command ^
+    "& .\use-jdk.ps1;" ^
     "$cfg = docker compose config --format json | ConvertFrom-Json;" ^
     "$db = $cfg.services.'ad-platform-db'.environment;" ^
     "if (!$db.MYSQL_PASSWORD) { throw 'Check AD_DB_PASSWORD in .env' }" ^
@@ -33,22 +32,29 @@ powershell.exe -NoLogo -NoProfile -Command ^
     "    Start-Sleep -Seconds 2;" ^
     "}" ^
     "if ($i -eq 30) { throw 'MySQL login failed. Check .env and docker compose logs ad-platform-db.' }" ^
+    "$count = docker compose exec -T -e MYSQL_PWD ad-platform-db mysql -N -s -h 127.0.0.1 -u $db.MYSQL_USER $db.MYSQL_DATABASE -e 'SELECT COUNT(*) FROM platform_users';" ^
+    "if ($LASTEXITCODE -ne 0 -or $count -notmatch '^[0-9]+$') { throw 'Check the database. Apply 004_platform_accounts.sql before starting.' }" ^
     "$env:MYSQL_PWD = $null;" ^
     "$env:AD_DB_PASSWORD = $db.MYSQL_PASSWORD;" ^
     "$url = 'http://localhost:8081/advertiser/ads';" ^
     "Write-Host '[3/3] Checking the ad platform...';" ^
     "$code = curl.exe --noproxy '*' -s -o NUL -w '%%{http_code}' --max-time 5 $url;" ^
-    "if ($code -eq '200') { Write-Host 'Already running:' $url; if ($env:AD_EDIT_MODE) { Write-Host 'To enable editing or change the password, stop the running app first.' }; exit 0 }" ^
-    "if ($code -ne '000') { throw ('Port 8081 returned HTTP ' + $code + '. Check the running application.') }" ^
-    "function Read-MerchantPassword($name) {" ^
-    "    $pwdInput = Read-Host ('Choose a password for ' + $name + ' (this run only)') -AsSecureString;" ^
-    "    $secret = [pscredential]::new($name, $pwdInput).GetNetworkCredential().Password;" ^
-    "    if ([string]::IsNullOrWhiteSpace($secret)) { throw 'Merchant password cannot be empty.' }" ^
+    "if ($code -eq '401') { Write-Host 'Login required. Already running:' $url; exit 0 }" ^
+    "if ($code -ne '000') { throw ('Port 8081 returned HTTP ' + $code + '. Stop the previous application first.') }" ^
+    "function Read-LoginPwd($name) {" ^
+    "    $inputPwd = Read-Host ('Set a new database login password for ' + $name) -AsSecureString;" ^
+    "    $secret = [pscredential]::new($name, $inputPwd).GetNetworkCredential().Password;" ^
+    "    if ([string]::IsNullOrWhiteSpace($secret) -or [Text.Encoding]::UTF8.GetByteCount($secret) -gt 72) { throw 'Use a non-blank password of at most 72 UTF-8 bytes.' }" ^
     "    return $secret;" ^
     "};" ^
-    "if ($env:AD_EDIT_MODE -and !$env:AD_MERCHANT_PASSWORD) { $env:AD_MERCHANT_PASSWORD = Read-MerchantPassword 'merchant' }" ^
-    "if ($env:AD_EDIT_MODE -eq '2' -and !$env:AD_SECOND_PASSWORD) { $env:AD_SECOND_PASSWORD = Read-MerchantPassword 'merchant-b' }" ^
-    "Write-Host 'After Started DemoApplication, open' $url;" ^
+    "if ($count -eq '0') {" ^
+    "    Write-Host 'First run. These three website passwords will persist across restarts.';" ^
+    "    if (!$env:AD_INIT_ADMIN) { $env:AD_INIT_ADMIN = Read-LoginPwd 'admin' }" ^
+    "    if (!$env:AD_INIT_FIRST) { $env:AD_INIT_FIRST = Read-LoginPwd 'merchant' }" ^
+    "    if (!$env:AD_INIT_SECOND) { $env:AD_INIT_SECOND = Read-LoginPwd 'merchant-b' }" ^
+    "    $env:AD_INIT_ENABLED = 'true';" ^
+    "};" ^
+    "Write-Host 'When startup finishes, open' $url;" ^
     "Write-Host 'Keep this window open. Press Ctrl+C to stop.';" ^
     "mvn.cmd -f .\ad-platform\demo\pom.xml spring-boot:run;" ^
     "exit $LASTEXITCODE"

@@ -31,7 +31,7 @@ class UserRepositoryTest {
     private final String login = "lookup-" + UUID.randomUUID();
 
     @Test
-    void findsMatchingMerchant() {
+    void findsMerchant() {
         addUser(jdbc, login + "-a", "ADVERTISER", 1L);
         addUser(jdbc, login, "ADVERTISER", 2L);
 
@@ -45,7 +45,7 @@ class UserRepositoryTest {
     }
 
     @Test
-    void findsAdminWithoutMember() {
+    void findsAdmin() {
         addUser(jdbc, login, "ADMIN", null);
 
         var user = userRepo.findByUsername(login).orElseThrow();
@@ -56,7 +56,7 @@ class UserRepositoryTest {
     }
 
     @Test
-    void returnsDisabledAccount() {
+    void readsDisabledUser() {
         addUser(jdbc, login, "ADVERTISER", 1L);
         jdbc.update("UPDATE platform_users SET enabled = 0 WHERE username = ?", login);
 
@@ -66,7 +66,7 @@ class UserRepositoryTest {
     }
 
     @Test
-    void returnsEmptyWhenMissing() {
+    void handlesMissingUser() {
         addUser(jdbc, login + "-other", "ADMIN", null);
 
         assertTrue(userRepo.findByUsername(login).isEmpty());

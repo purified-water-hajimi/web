@@ -1,6 +1,7 @@
 param([switch]$Offline)
 
 $ErrorActionPreference = 'Stop'
+& (Join-Path $PSScriptRoot 'use-jdk.ps1')
 $app = Join-Path $PSScriptRoot 'ad-platform/demo'
 $src = Join-Path $app 'src/main'
 $pkg = Join-Path $src 'java/com/example/adplatform'
@@ -35,7 +36,7 @@ foreach ($js in Get-ChildItem (Join-Path $src 'resources/static/js') -File -Recu
 
 Write-Host '[2/3] Starting an isolated MySQL database'
 $saved = @{}
-foreach ($key in 'MYSQL_PASSWORD','AD_DB_PASSWORD','SPRING_DATASOURCE_URL','SPRING_DATASOURCE_USERNAME','SPRING_DATASOURCE_PASSWORD','SPRING_SECURITY_USER_PASSWORD') {
+foreach ($key in 'MYSQL_PASSWORD','AD_DB_PASSWORD','SPRING_DATASOURCE_URL','SPRING_DATASOURCE_USERNAME','SPRING_DATASOURCE_PASSWORD') {
     $saved[$key] = [Environment]::GetEnvironmentVariable($key)
 }
 $id = $null
@@ -62,7 +63,6 @@ try {
     $env:SPRING_DATASOURCE_USERNAME = 'ad_test'
     $env:AD_DB_PASSWORD = $env:MYSQL_PASSWORD
     $env:SPRING_DATASOURCE_PASSWORD = $env:MYSQL_PASSWORD
-    $env:SPRING_SECURITY_USER_PASSWORD = [guid]::NewGuid().ToString('N')
 
     Write-Host "[3/3] Running Maven tests on $addr/ad_checks"
     $opts = @('-B', '-ntp', '-f', (Join-Path $app 'pom.xml'), '-DfailIfNoTests=true')

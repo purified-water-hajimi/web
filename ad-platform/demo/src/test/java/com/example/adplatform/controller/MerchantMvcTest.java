@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.security.autoconfigure.SecurityProperties;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint;
@@ -19,8 +18,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.web.csrf.CsrfToken;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,23 +29,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = "spring.security.user.password=${random.uuid}")
+@SpringBootTest
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @Transactional
-class AdvertiserAdControllerTest {
+class MerchantMvcTest {
 
     private static final String LIST = "/advertiser/ads";
     private static final String IMG = "https://example.org/shoe.jpg";
     private static final String NEW_IMG = "https://example.org/new.jpg";
-    private static final String MERCHANT_PWD = UUID.randomUUID().toString();
-    private static final String SECOND_PWD = UUID.randomUUID().toString();
-
-    @DynamicPropertySource
-    static void merchantConfig(DynamicPropertyRegistry props) {
-        props.add("ad.merchant.password", () -> MERCHANT_PWD);
-        props.add("ad.second.password", () -> SECOND_PWD);
-    }
-
     @Autowired
     private MockMvc mvc;
 
@@ -61,19 +49,16 @@ class AdvertiserAdControllerTest {
     @Autowired
     private EntityManager em;
 
-    @Autowired
-    private SecurityProperties security;
-
     private final MockHttpSession session = new MockHttpSession();
-    private final HttpHeaders auth = new HttpHeaders();
-    private final HttpHeaders second = new HttpHeaders();
+    private HttpHeaders auth;
+    private HttpHeaders second;
     private CsrfToken csrf;
     private final String name = "submit-" + UUID.randomUUID();
 
     @BeforeEach
     void setUp() throws Exception {
-        auth.setBasicAuth("merchant", MERCHANT_PWD);
-        second.setBasicAuth("merchant-b", SECOND_PWD);
+        auth = LoginFixture.account(jdbc, "ADVERTISER", 1L);
+        second = LoginFixture.account(jdbc, "ADVERTISER", 2L);
         var page = mvc.perform(get(LIST).session(session).headers(auth))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
@@ -118,8 +103,7 @@ class AdvertiserAdControllerTest {
 
     @Test
     void protectsMerchantList() throws Exception {
-        var admin = new HttpHeaders();
-        admin.setBasicAuth("admin", security.getUser().getPassword());
+        var admin = LoginFixture.account(jdbc, "ADMIN", null);
         mvc.perform(get(LIST)).andExpect(status().isUnauthorized());
         mvc.perform(get(LIST).headers(admin)).andExpect(status().isForbidden());
         mvc.perform(postForm(LIST).param("name", name).param("creativeUrl", IMG)
@@ -129,7 +113,7 @@ class AdvertiserAdControllerTest {
     }
 
     @Test
-    void assignsOwnerFromLogin() throws Exception {
+    void usesLoginOwner() throws Exception {
         mvc.perform(postForm(LIST).headers(second).param("merchantId", "1")
                         .param("name", name).param("creativeUrl", IMG).param("budgetAmount", "10"))
                 .andExpect(status().isFound());
@@ -144,7 +128,7 @@ class AdvertiserAdControllerTest {
     }
 
     @Test
-    void limitsSecondMerchant() throws Exception {
+    void guardsOtherShop() throws Exception {
         long first = rejected(1L);
         long own = rejected(2L);
         mvc.perform(get(LIST + "/" + first + "/edit").headers(second))
@@ -206,7 +190,7 @@ class AdvertiserAdControllerTest {
     }
 
     @Test
-    void showsOnlyRejectedLinks() throws Exception {
+    void showsEditLinks() throws Exception {
         long own = rejected(1L);
         long other = rejected(2L);
         long pending = AdFixture.pending(ads, 1L).getId();
@@ -242,8 +226,7 @@ class AdvertiserAdControllerTest {
     void guardsEditPage() throws Exception {
         long other = rejected(2L);
         long pending = AdFixture.pending(ads, 1L).getId();
-        var admin = new HttpHeaders();
-        admin.setBasicAuth("admin", security.getUser().getPassword());
+        var admin = LoginFixture.account(jdbc, "ADMIN", null);
         mvc.perform(get(LIST + "/" + other + "/edit").headers(auth))
                 .andExpect(status().isForbidden());
         mvc.perform(get(LIST + "/" + pending + "/edit").headers(admin))
@@ -293,7 +276,7 @@ class AdvertiserAdControllerTest {
     }
 
     @Test
-    void protectsNewSubmission() throws Exception {
+    void guardsSubmit() throws Exception {
         mvc.perform(post(LIST).headers(auth).param("name", name)
                         .param("creativeUrl", IMG).param("budgetAmount", "25"))
                 .andExpect(status().isForbidden());
@@ -301,17 +284,16 @@ class AdvertiserAdControllerTest {
     }
 
     @Test
-    void requiresMerchantLogin() throws Exception {
+    void requiresLogin() throws Exception {
         long id = rejected(1L);
         mvc.perform(resubmit(id, NEW_IMG, "25")).andExpect(status().isUnauthorized());
         assertRejected(id);
     }
 
     @Test
-    void blocksAdminResubmit() throws Exception {
+    void blocksAdminEdit() throws Exception {
         long id = rejected(1L);
-        var admin = new HttpHeaders();
-        admin.setBasicAuth("admin", security.getUser().getPassword());
+        var admin = LoginFixture.account(jdbc, "ADMIN", null);
         mvc.perform(resubmit(id, NEW_IMG, "25").headers(admin))
                 .andExpect(status().isForbidden());
         assertRejected(id);
