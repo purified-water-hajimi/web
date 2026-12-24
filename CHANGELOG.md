@@ -1,5 +1,14 @@
 # 更新日志
 
+## 12.24
+
+- 新增独立电商站。用 Vue 3 展示四件商品，打开详情才上报。用 MyBatis 显式查询商品类目，两个站点通过 HTTP 通信，各自使用独立 MySQL。
+  - 对应 `shop/ui/Shop.vue`、`ProductMapper.java`、`ProductService.java`、`ViewClient.java`、`shop/compose.yaml` 和 `start-shop.ps1`。
+- 新增平台浏览接收接口。Spring Security 确定商家身份，JPA 事务、联合主键和条件更新共同防止重复事件或旧浏览覆盖新兴趣。
+  - 对应 `006_views.sql`、`ViewApi.java`、`InterestService.java` 和 `InterestRepo.java`。
+- 新增双站联测。在隔离库运行 `./check-shop.ps1 -Browser -Offline`，电商 4 项、平台 117 项、Chrome 5 项全部通过。demo-c 从坚果切换到运动鞋再到衣服，demo-d 保持篮球。
+  - 对应 `ShopTest.java`、`ViewTest.java`、`platform.spec.js`。设计和复现步骤见[浏览上报](docs/知识点/12-浏览上报.md)。
+
 ## 12.23
 
 - **新增管理员兴趣档案管理。** 在 [兴趣档案](http://localhost:8081/admin/interests) 按访客标识查询、首次设置和修正类目。切换标识时清空旧表单，避免把修改保存给另一个人。本次未接入电商上报和广告匹配。
