@@ -56,7 +56,10 @@ function saved(data) {
                     <thead><tr><th>广告名称</th><th>审核状态</th><th>拒绝原因</th><th>操作</th></tr></thead>
                     <tbody>
                         <tr v-for="row in rows" :key="row.id" :class="{ saved: String(row.id) === savedId }">
-                            <th scope="row">{{ row.name }}<small>#{{ row.id }} · {{ row.category }}</small></th>
+                            <th scope="row">{{ row.name }}<small>#{{ row.id }} · {{ row.category }}</small>
+                                <small>曝光 {{ row.views }} · 点击 {{ row.clicks }}</small>
+                                <small>花费 ¥{{ row.spent.toFixed(2) }} · 剩余 {{ row.remaining == null ? '—' : '¥' + row.remaining.toFixed(2) }}</small>
+                            </th>
                             <td><span class="status" :class="row.status">{{ labels[row.status] }}</span></td>
                             <td class="reason">{{ row.reason || '—' }}</td>
                             <td class="action">

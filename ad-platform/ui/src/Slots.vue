@@ -90,7 +90,9 @@ onMounted(load)
             <table v-else>
                 <thead><tr><th>名称</th><th>编号</th><th>状态</th><th>操作</th></tr></thead>
                 <tbody><tr v-for="row in rows" :key="row.code">
-                    <th scope="row">{{ row.name }}</th>
+                    <th scope="row">{{ row.name }}
+                        <small>曝光 {{ row.views }} · 点击 {{ row.clicks }} · 收入 ¥{{ row.income.toFixed(2) }}</small>
+                    </th>
                     <td>{{ row.code }}</td>
                     <td><span class="status" :class="row.enabled ? 'on' : 'off'">{{ row.enabled ? '已启用' : '已停用' }}</span></td>
                     <td>

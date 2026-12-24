@@ -46,12 +46,66 @@ class DeliveryTest {
     }
 
     ResultActions send(String visitor) throws Exception {
+        return request(PATH, "{\"visitor\":\"" + visitor + "\"}");
+    }
+
+    ResultActions request(String path, String body) throws Exception {
         var session = new MockHttpSession();
         var req = mvc.perform(get("/api/session").session(session).headers(media)).andReturn().getRequest();
         var token = (CsrfToken) req.getAttribute(CsrfToken.class.getName());
-        return mvc.perform(post(PATH).headers(media).session(session)
+        return mvc.perform(post(path).headers(media).session(session)
                 .header(token.getHeaderName(), token.getToken()).contentType("application/json")
-                .content("{\"visitor\":\"" + visitor + "\"}"));
+                .content(body));
+    }
+
+    ResultActions event(String id, String type, String key) throws Exception {
+        return request("/api/publisher/slots/events", """
+                {"deliveryId":"%s","type":"%s","eventId":"%s"}
+                """.formatted(id, type, key));
+    }
+
+    String delivery() throws Exception {
+        send("case-a").andExpect(jsonPath("$.filled").value(true));
+        return jdbc.queryForObject("SELECT id FROM deliveries", String.class);
+    }
+
+    @Test
+    void chargesOnce() throws Exception {
+        long ad = ad("运动鞋");
+        String id = delivery();
+        event(id, "click", "c").andExpect(status().isConflict());
+        event(id, "view", "v").andExpect(jsonPath("$.result").value("charged"));
+        event(id, "view", "v").andExpect(jsonPath("$.result").value("duplicate"));
+        event(id, "view", "another").andExpect(jsonPath("$.result").value("duplicate"));
+        event(id, "click", "c").andExpect(jsonPath("$.result").value("charged"));
+        event(id, "click", "c").andExpect(jsonPath("$.result").value("duplicate"));
+        assertEquals("0.11", jdbc.queryForObject("SELECT spent FROM ad_spend WHERE ad_id=?", String.class, ad));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM bills", Integer.class));
+        mvc.perform(get("/api/publisher/slots").headers(media))
+                .andExpect(jsonPath("$[0].views").value(1)).andExpect(jsonPath("$[0].clicks").value(1))
+                .andExpect(jsonPath("$[0].income").value(0.11));
+    }
+
+    @Test
+    void protectsBills() throws Exception {
+        ad("运动鞋");
+        String id = delivery();
+        event(id, "other", "v").andExpect(status().isBadRequest());
+        jdbc.update("INSERT INTO platform_members(name,member_type) VALUES ('其他站','PUBLISHER')");
+        media = LoginFixture.account(jdbc, "PUBLISHER", jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class));
+        event(id, "view", "v").andExpect(status().isForbidden());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM bills", Integer.class));
+    }
+
+    @Test
+    void limitsCost() throws Exception {
+        long ad = ad("运动鞋");
+        jdbc.update("UPDATE ads SET budget_amount=0.01 WHERE id=?", ad);
+        String id = delivery();
+        event(id, "view", "v").andExpect(status().isOk());
+        event(id, "click", "c").andExpect(status().isConflict());
+        send("case-a").andExpect(jsonPath("$.filled").value(false));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM bills", Integer.class));
     }
 
     @Test
