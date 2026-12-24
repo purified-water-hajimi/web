@@ -34,6 +34,7 @@ jobs:
             ad-platform/demo/pom.xml
             shop/pom.xml
             news/pom.xml
+            feed/pom.xml
       - name: Set up Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
@@ -47,3 +48,6 @@ jobs:
       - name: Verify news with isolated MySQL
         shell: pwsh
         run: ./check-news.ps1
+      - name: Verify feed with isolated MySQL
+        shell: pwsh
+        run: ./check-feed.ps1

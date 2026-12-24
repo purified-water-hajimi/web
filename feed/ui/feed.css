@@ -1,0 +1,64 @@
+* { box-sizing: border-box }
+body { margin:0; background:#f1f4f8; color:#20283a; font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif }
+button, input, select, textarea { font:inherit; color:inherit; background:none; border:none }
+button,select { cursor:pointer }
+button:disabled { opacity:.55; cursor:default }
+button:not(:disabled):hover, button[aria-pressed=true], [role=alert] { color:#d43f26 }
+header { background:white; border-bottom:1px solid #e1e5eb }
+.bar, main { width:min(100% - 32px,1000px); margin:auto; display:flex; gap:24px }
+.bar { align-items:center; min-height:72px }
+h1 { display:flex; align-items:center; margin:0; font-size:26px; letter-spacing:.06em; gap:6px }
+h1 svg { width:38px }
+input,textarea { border-radius:12px; background:#f4f6f9; padding:10px 16px; min-width:0 }
+.bar input { width:40%; border-radius:28px; font-size:14px }
+.bar label { margin-left:auto; font-size:14px; white-space:nowrap }
+select { padding:5px; font-weight:600 }
+main { align-items:flex-start; padding:24px 0 60px }
+section { flex:1; min-width:0 }
+.card { background:white; border:1px solid #e7ebf1; padding:20px 24px; border-radius:16px; margin:0 0 14px }
+textarea { resize:vertical; width:100%; min-height:76px; display:block }
+.tools,.by,footer, .comments form,.creative { display:flex; align-items:center; gap:12px }
+.tools { margin-top:12px; font-size:14px }
+.tools img { width:56px; border-radius:5px }
+.tools small, .refresh, .side small,.promo small { margin-left:auto }
+.send { background:#f54d2d; color:white; font-weight:bold; padding:7px 25px; border-radius:24px }
+.send:not(:disabled):hover { background:#d43f26; color:white }
+nav { display:flex; gap:14px; padding:2px 0 14px; font-size:15px }
+nav button { padding:6px 4px; font-weight:600 }
+nav button[aria-pressed=true] { border-bottom:3px solid #f54d2d }
+small, .refresh, .side p { font-size:13px; color:#657086; display:block }
+.avatar { width:44px; line-height:44px; text-align:center; border-radius:50%; font-weight:700; font-size:20px; background:#e8ddff; color:#5e378f }
+.bay { background:#ccf0fa; color:#116489 }
+.court { background:#ffe3d9; color:#aa371b }
+.sun { background:#ffeeb8; color:#794c0b }
+article p { overflow-wrap:anywhere; white-space:pre-wrap; margin:13px 0; line-height:1.8 }
+.art { width:100%; display:block; border-radius:10px }
+footer { margin-top:14px; padding-top:12px; border-top:1px solid #edf0f4 }
+footer button { color:#535e72; flex:1; display:flex; align-items:center; justify-content:center; gap:8px; font-size:14px }
+footer svg { width:19px; stroke:currentColor; stroke-width:1.7; fill:none }
+footer [aria-pressed=true] svg { fill:currentColor }
+.comments { margin-top:16px; font-size:14px }
+.comments input { flex:1 }
+.comments b { color:#196e98 }
+.side { width:285px; position:sticky; top:24px }
+h2 { margin:0 0 14px; font-size:19px }
+.side button { display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:10px 0; font-size:15px; overflow-wrap:anywhere }
+.side small { white-space:nowrap }
+.side i { color:#d43f26; font-weight:800 }
+.side p { text-align:center }
+.promo small { border:1px solid #bbc3cf; padding:0 6px; border-radius:4px }
+.creative { width:100%; padding:12px 0 0; text-align:left; overflow-wrap:anywhere }
+.creative img { width:38%; max-height:165px; object-fit:contain; border-radius:8px }
+dialog { border:0; border-radius:16px; padding:15px }
+dialog::backdrop { background:#101625b8 }
+dialog img { display:block; max-width:82vw; max-height:74vh; margin-top:8px }
+@media(max-width:800px) {
+    .side { display:none }
+    .bar { flex-wrap:wrap; gap:10px; padding:12px 0 }
+    .bar input { order:3; width:100% }
+    .card { padding:15px }
+    main { padding-top:12px }
+    nav,.tools { gap:6px }
+    .send { padding:7px 15px }
+    .bar,main { width:calc(100% - 20px) }
+}

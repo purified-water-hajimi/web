@@ -2,6 +2,11 @@
 
 ## 12.24
 
+- 新增独立图文站“拾刻”。Vue 3 实现动态广场、三张预设配图、搜索、话题、点赞和评论。图文站独用 8084、MySQL 3310、course_feed 和 FEED_SESSION。
+  - `feed/compose.yaml`、`schema.sql` 和 `PostMapper.java` 负责独立持久化，联合主键避免重复点赞。`FeedApi.java` 和 `FeedService.java` 校验访客、内容及配图。`Feed.vue`、`feed.css` 处理桌面与移动端交互。
+  - `Promo.vue` 和 `AdClient.java` 使用 feed 媒体身份请求首条动态后的广告，分别上报曝光和点击。新闻站与图文站使用相同广告位编号，账单按媒体隔离。
+  - 运行 `check-feed.ps1 -Browser -Offline`，图文 5 项、新闻 5 项、电商 4 项、广告平台 130 项和 Chrome 6 个流程全部通过。普通点赞未计为广告点击，两家媒体各点击一次后各自显示 1 次。使用隔离库和模拟广告图片。见[图文站知识点](docs/知识点/18-图文站.md)。
+
 - 新增新闻广告曝光、点击及结算。演示费率为曝光 0.01 元、点击 0.10 元。媒体按广告位看收入，商家按广告看花费和剩余预算。
   - `010_bills.sql`、`BillRepo.java` 和 `BillService.java` 通过唯一键、行锁和事务防止重复结算，校验余额及投放归属。`Ads.vue`、`Slots.vue` 展示统计。
   - `News.vue` 在图片进入视口后上报曝光，点击打开大图。`NewsApi.java` 和 `AdClient.java` 校验会话归属并通过媒体账号转发事件。
