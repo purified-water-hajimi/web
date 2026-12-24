@@ -14,6 +14,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 public interface AdRepository extends JpaRepository<Ad, Long> {
 
+    @Query(value = """
+            SELECT a.* FROM ads a
+            JOIN platform_members m ON m.id=a.merchant_id AND m.enabled=1 AND m.member_type='ADVERTISER'
+            LEFT JOIN ad_spend s ON s.ad_id=a.id
+            WHERE a.status='APPROVED' AND a.category IN (?1, ?2)
+              AND a.budget_amount - COALESCE(s.spent, 0) >= 0.01
+              AND (a.creative_url LIKE 'https://_%' OR a.creative_url LIKE 'http://_%')
+            ORDER BY (a.category = ?1) DESC, RAND()
+            LIMIT 1
+            """, nativeQuery = true)
+    Optional<Ad> pick(String category, String general);
+
     boolean existsByIdAndMerchantId(long id, long merchantId);
 
     Optional<Ad> findByIdAndMerchantIdAndStatus(long id, long merchantId, AdStatus status);

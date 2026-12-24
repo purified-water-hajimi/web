@@ -2,6 +2,10 @@
 
 ## 12.24
 
+- 新增媒体广告位试投。检查媒体归属、广告位状态、商家状态、审核结果、素材和剩余预算，优先匹配兴趣，未命中时随机选通用广告。
+  - `009_delivery.sql` 新增分发记录和花费表。`DeliveryApi.java`、`DeliveryService.java`、`SlotRepo.java` 和 `AdRepository.java` 在事务中选择广告并记录投放编号，`Slots.vue` 展示结果。试投不扣费。
+  - `DeliveryTest.java` 和 `platform.spec.js` 覆盖同位不同访客、通用兜底、无广告、预算不足与权限。平台 127 项、Chrome 5 项通过。见[精准投放](docs/知识点/15-精准投放.md)。
+
 - 新增新闻站和图文站的媒体账号及广告位管理页。可新增、查看、停用和恢复广告位。不同媒体允许同编号，不能互相修改。
   - `start-ad.cmd` 与 `AccountSetup.java` 初始化缺少的账号，`SecurityConfig.java` 限制角色。`008_slots.sql` 用联合唯一键防重，`SlotRepo.java` 按归属查询和更新。`Slots.vue` 通过 `SlotApi.java` 调用 `SlotService.java`。
   - 平台 123 项测试通过。会员页测试最初同时匹配行标题和确认提示，改用行标题定位后 Chrome 5 项全部通过。见[媒体广告位](docs/知识点/14-媒体广告位.md)。

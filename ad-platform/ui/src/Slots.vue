@@ -9,6 +9,25 @@ const code = ref('')
 const busy = ref(false)
 const error = ref('')
 const msg = ref('')
+const visitor = ref('demo-a')
+const result = ref(null)
+const broken = ref(false)
+
+async function deliver(row) {
+    if (busy.value) return
+    busy.value = true
+    result.value = null
+    broken.value = false
+    msg.value = error.value = ''
+    try {
+        const data = await post(path + '/' + row.code + '/deliver', { visitor: visitor.value })
+        result.value = { ...data, code: row.code, visitor: visitor.value }
+    } catch (err) {
+        error.value = err.message
+    } finally {
+        busy.value = false
+    }
+}
 
 async function load() {
     try {
@@ -20,6 +39,7 @@ async function load() {
 
 async function save(row) {
     if (busy.value) return
+    result.value = null
     busy.value = true
     msg.value = error.value = ''
     try {
@@ -52,6 +72,20 @@ onMounted(load)
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <p v-if="msg" class="success" role="status">{{ msg }}</p>
         <section v-if="rows" class="listing" aria-label="广告位列表">
+            <div v-if="rows.length" class="trial">
+                <label>试投访客<input v-model.trim="visitor" maxlength="64" :disabled="busy" @input="result = null"></label>
+                <p class="note">试投会记录分发，不计曝光和费用。</p>
+                <article v-if="result" role="status">
+                    <strong>{{ result.code }} · {{ result.visitor }}</strong>
+                    <template v-if="result.filled">
+                        <p>{{ result.name }}</p>
+                        <img v-if="!broken" :src="result.imgUrl" :alt="result.name" referrerpolicy="no-referrer" @error="broken = true">
+                        <p v-else>素材加载失败</p>
+                        <small>投放编号 {{ result.deliveryId }}</small>
+                    </template>
+                    <p v-else>暂无可投放广告</p>
+                </article>
+            </div>
             <p v-if="!rows.length" class="empty">还没有广告位，请先添加一个展示位置。</p>
             <table v-else>
                 <thead><tr><th>名称</th><th>编号</th><th>状态</th><th>操作</th></tr></thead>
@@ -59,7 +93,10 @@ onMounted(load)
                     <th scope="row">{{ row.name }}</th>
                     <td>{{ row.code }}</td>
                     <td><span class="status" :class="row.enabled ? 'on' : 'off'">{{ row.enabled ? '已启用' : '已停用' }}</span></td>
-                    <td><button :disabled="busy" @click="save(row)">{{ row.enabled ? '停用' : '启用' }}</button></td>
+                    <td>
+                        <button :disabled="busy || !row.enabled || !visitor" @click="deliver(row)">试投</button>
+                        <button :disabled="busy" @click="save(row)">{{ row.enabled ? '停用' : '启用' }}</button>
+                    </td>
                 </tr></tbody>
             </table>
         </section>
@@ -71,5 +108,9 @@ onMounted(load)
 .slot-form label { flex: 1 1 220px; margin: 0; }
 .slot-form input { display: block; width: 100%; margin-top: 8px; }
 .listing { overflow-x: auto; }
+.trial { padding: 18px; }
+.trial input { margin-left: 12px; width: 160px; }
+.trial article { padding: 16px; background: #f1f6f7; border-radius: 10px; overflow-wrap: anywhere; }
+.trial img { display: block; max-width: 100%; max-height: 200px; margin-bottom: 12px; }
 td, th { overflow-wrap: anywhere; }
 </style>
