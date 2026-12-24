@@ -30,7 +30,9 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-          cache-dependency-path: ad-platform/demo/pom.xml
+          cache-dependency-path: |
+            ad-platform/demo/pom.xml
+            shop/pom.xml
       - name: Set up Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
@@ -38,3 +40,6 @@ jobs:
       - name: Verify code and run MySQL integration tests
         shell: pwsh
         run: ./check-ad.ps1
+      - name: Verify shop and MyBatis against isolated MySQL
+        shell: pwsh
+        run: ./check-shop.ps1

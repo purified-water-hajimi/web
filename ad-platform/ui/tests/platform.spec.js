@@ -17,6 +17,33 @@ async function open(browser, username, password) {
 const admin = browser => open(browser, 'admin', process.env.AD_INIT_ADMIN)
 const merchant = browser => open(browser, 'merchant', process.env.AD_INIT_FIRST)
 
+if (process.env.SHOP_TEST_URL) {
+    test('跨站浏览改变兴趣且访客隔离', async ({ browser }) => {
+        const store = await browser.newPage()
+        const panel = await admin(browser)
+        await panel.goto('/admin/interests')
+        await panel.getByLabel('用户标识').fill('demo-c')
+        await panel.getByRole('button', { name: '查询' }).click()
+        await panel.getByLabel('坚果').check()
+        await panel.getByText('保存兴趣').click()
+        await expect(panel.locator('strong')).toHaveText('坚果')
+        for (const [who, category] of [['demo-c', '运动鞋'], ['demo-d', '篮球'], ['demo-c', '衣服']]) {
+            await store.goto('http://127.0.0.1:18653/')
+            await store.getByLabel('当前访客').selectOption(who)
+            await store.getByRole('button').filter({ hasText: category }).click()
+            await expect(store.getByRole('status')).toContainText('浏览已上报')
+            await panel.getByLabel('用户标识').fill(who)
+            await panel.getByRole('button', { name: '查询' }).click()
+            await expect(panel.locator('strong')).toHaveText(category)
+        }
+        await panel.getByLabel('用户标识').fill('demo-d')
+        await panel.getByRole('button', { name: '查询' }).click()
+        await expect(panel.locator('strong')).toHaveText('篮球')
+        await store.close()
+        await panel.close()
+    })
+}
+
 test('兴趣档案按访客隔离并可修正', async ({ browser }) => {
     const page = await admin(browser)
     await page.goto(members)
