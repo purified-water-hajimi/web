@@ -28,6 +28,13 @@ public class Ad {
     @Column(nullable = false, length = 120)
     private String name;
 
+    @Column(nullable = false, length = 40)
+    private String category;
+
+    public String getCategory() {
+        return category;
+    }
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 16)
@@ -69,7 +76,8 @@ public class Ad {
         return status;
     }
 
-    public Ad(long merchantId, String name, String imgUrl, BigDecimal budget) {
+    public Ad(long merchantId, String name, String imgUrl, BigDecimal budget, String category) {
+        this.category = category;
         this.merchantId = merchantId;
         this.name = name;
         this.imgUrl = imgUrl;

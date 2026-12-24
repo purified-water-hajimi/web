@@ -1,6 +1,13 @@
 # 多站点广告精准投放生态圈
 
-当前模块是 [广告平台](ad-platform/demo)。商家可以提交、筛选广告和重新提交被拒广告。管理员可以审核广告，查看、启用和停用电商及媒体会员。Spring Security 从 MySQL 读取账号，按登录身份隔离商家的广告。电商和媒体站、兴趣匹配与结算的规划见[需求清单](docs/requirements.md)。
+当前可运行[广告平台](ad-platform/demo)和[电商站](shop)。商家可以提交、筛选广告和重新提交被拒广告。管理员可以审核广告，管理会员和访客兴趣。电商站通过 HTTP 实时上报商品浏览。媒体展示、兴趣匹配与结算的规划见[需求清单](docs/requirements.md)。
+
+## 两站联调
+
+1. 启动 Docker Desktop。按下文准备好平台账号，在仓库根目录运行 `.\start-ad.cmd`。
+2. 保留第一个终端，另开 PowerShell 在仓库根目录运行 `.\start-shop.ps1`。首次启动会生成电商库密码，保存在忽略提交的 `shop/.env`。出现提示时输入平台商家 merchant 的网页登录密码。不要删除已有数据卷对应的密码文件。
+3. 进入[电商站](http://127.0.0.1:8082/)，选 demo-a，打开运动鞋。出现“浏览已上报”后用管理员账号进入[兴趣档案](http://localhost:8081/admin/interests)，查询 demo-a。再打开衣服、重新查询，兴趣应变成衣服。
+4. 运行 `.\check-shop.ps1 -Browser` 可以使用临时库自动验收，需安装 Chrome。详见[浏览上报](docs/知识点/12-浏览上报.md)。
 
 广告平台采用 Java 25、Spring Boot MVC、Vue 3 和 Vite。前端源码在 [ui](ad-platform/ui)，Java 后端在 [demo](ad-platform/demo)。`start-ad.cmd` 先构建 Vue，再由 Spring Boot 在 8081 端口提供页面和 JSON 接口。刷新原页面网址仍可访问。本次新增兴趣表，已有账号库通过启动脚本自动补建。
 
@@ -20,7 +27,7 @@
 
 [GitHub Actions](.github/workflows/ad-check.yml) 在推送和 PR 时运行相同检查。普通 `mvn test` 直接使用当前数据源，建议优先使用隔离脚本。
 
-安装 Chrome 后可在根目录运行 `.\check-ad.ps1 -Browser`。它在同一个临时库上用 18652 端口启动独立网站，Playwright 用临时账号验证会员、广告审核、提交和重新提交。看到 `4 passed` 及最终检查通过表示成功。普通检查和 CI 编译 Vue 并执行 Java 测试，不启动 Chrome。
+安装 Chrome 后可在根目录运行 `.\check-ad.ps1 -Browser`。它在临时库上用 18652 端口启动网站，Playwright 用临时账号验证会员、广告位、兴趣、审核、提交和重新提交。普通检查和 CI 编译 Vue 并执行 Java 测试，不启动 Chrome。
 
 ## 启动开发网站
 
@@ -41,12 +48,13 @@ Windows 用户可以在仓库根目录运行以下启动脚本。
 | 商家广告 | [我的广告](http://localhost:8081/advertiser/ads) 使用 `merchant` 或 `merchant-b` 登录，可提交、筛选和编辑被拒广告 |
 | 管理员审核 | [待审核广告](http://localhost:8081/admin/ads/pending) 使用 `admin` 登录 |
 | 管理员会员管理 | [会员管理](http://localhost:8081/admin/members) 使用 `admin` 登录，可按电商和媒体筛选 |
+| 媒体广告位 | [我的广告位](http://localhost:8081/publisher/slots) 使用 `news` 或 `feed` 登录，可新增、停用、启用本媒体广告位 |
 
 ## 首次登录与重启
 
 在仓库根目录执行 `.\start-ad.cmd`。当 `platform_users` 为空时，依次为 `admin`、`merchant`、`merchant-b` 设置网站密码。输入时不回显。使用各自独立的强密码，避免空白密码，UTF-8 编码后不能超过 72 字节。不要使用 MySQL 密码。两个商家账号分别绑定会员 1、2。
 
-启动完成后打开上表对应地址，用浏览器弹出的登录框输入账号和密码。重启仍使用原密码。已有任何账号时，脚本不会补建账号、重置密码或恢复停用状态。原来的 `merchant`、`merchants` 启动参数不再需要。直接执行 Maven 启动不会提示创建账号。此项目使用 HTTP Basic，仅在本机练习。联网部署前需配置 HTTPS。
+脚本会另外检查新闻站 `news` 和图文站 `feed`，仅为缺少的媒体账号提示设置密码并创建会员。首次升级前需停止旧进程。已有密码和停用状态保持不变。直接执行 Maven 启动不会提示创建账号。此项目使用 HTTP Basic，仅在本机练习。切换账号时可用另一个浏览器或新的隐私会话。
 
 ## 兴趣档案验收
 

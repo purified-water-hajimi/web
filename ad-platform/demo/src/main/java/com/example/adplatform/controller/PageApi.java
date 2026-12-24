@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class PageApi {
 
-    @GetMapping(value = {"/admin/members", "/admin/ads/pending", "/admin/interests",
+    @GetMapping(value = {"/admin/members", "/admin/ads/pending", "/admin/interests", "/publisher/slots",
             "/advertiser/ads", "/advertiser/ads/{id:[0-9]+}/edit"}, produces = MediaType.TEXT_HTML_VALUE)
     ClassPathResource page() {
         return new ClassPathResource("static/index.html");

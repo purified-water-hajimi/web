@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.example.adplatform.domain.AdStatus;
+import com.example.adplatform.domain.Category;
 import com.example.adplatform.dto.AdEdit;
 import com.example.adplatform.dto.AdRow;
 import com.example.adplatform.service.AdvertiserAdService;
@@ -31,7 +32,12 @@ public class AdApi {
         this.ads = ads;
     }
 
-    record Draft(String name, String creativeUrl, String budgetAmount) {}
+    record Draft(String name, String creativeUrl, String budgetAmount, String category) {}
+
+    @GetMapping("/categories")
+    List<String> categories() {
+        return Category.TARGETS;
+    }
 
     @GetMapping
     List<AdRow> list(@AuthenticationPrincipal LoginUser user,
@@ -43,7 +49,7 @@ public class AdApi {
     @ResponseStatus(HttpStatus.CREATED)
     Map<String, String> create(@AuthenticationPrincipal LoginUser user, @RequestBody Draft form) {
         ads.submitAd(user.getMemberId(), form.name() == null ? "" : form.name(),
-                form.creativeUrl(), budget(form.budgetAmount()));
+                form.creativeUrl(), budget(form.budgetAmount()), form.category());
         return Map.of("message", "广告已提交，正在等待审核。");
     }
 

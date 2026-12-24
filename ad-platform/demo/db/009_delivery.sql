@@ -1,0 +1,16 @@
+CREATE TABLE IF NOT EXISTS ad_spend (
+    ad_id BIGINT PRIMARY KEY,
+    spent DECIMAL(12,2) NOT NULL DEFAULT 0,
+    CHECK (spent >= 0),
+    FOREIGN KEY (ad_id) REFERENCES ads(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS deliveries (
+    id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+    slot_id BIGINT NOT NULL,
+    ad_id BIGINT NOT NULL,
+    visitor VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    created_at TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP(3) NOT NULL,
+    FOREIGN KEY (slot_id) REFERENCES slots(id),
+    FOREIGN KEY (ad_id) REFERENCES ads(id)
+) ENGINE=InnoDB;

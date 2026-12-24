@@ -17,6 +17,17 @@ public interface UserRepository extends Repository<PlatformUser, Long> {
     long count();
 
     @Modifying
+    @Query(value = "INSERT INTO platform_members(name, member_type) VALUES (?1, 'PUBLISHER')", nativeQuery = true)
+    void addMedia(String name);
+
+    @Modifying
+    @Query(value = """
+            INSERT INTO platform_users(username, password_hash, role_code, member_id)
+            VALUES (?1, ?2, 'PUBLISHER', LAST_INSERT_ID())
+            """, nativeQuery = true)
+    void addLogin(String login, String hash);
+
+    @Modifying
     @Query(value = """
             INSERT INTO platform_users (username, password_hash, role_code, member_id)
             VALUES ('admin', :admin, 'ADMIN', NULL),

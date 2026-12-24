@@ -1,5 +1,26 @@
 # 更新日志
 
+## 12.24
+
+- 新增媒体广告位试投。检查媒体归属、广告位状态、商家状态、审核结果、素材和剩余预算，优先匹配兴趣，未命中时随机选通用广告。
+  - `009_delivery.sql` 新增分发记录和花费表。`DeliveryApi.java`、`DeliveryService.java`、`SlotRepo.java` 和 `AdRepository.java` 在事务中选择广告并记录投放编号，`Slots.vue` 展示结果。试投不扣费。
+  - `DeliveryTest.java` 和 `platform.spec.js` 覆盖同位不同访客、通用兜底、无广告、预算不足与权限。平台 127 项、Chrome 5 项通过。见[精准投放](docs/知识点/15-精准投放.md)。
+
+- 新增新闻站和图文站的媒体账号及广告位管理页。可新增、查看、停用和恢复广告位。不同媒体允许同编号，不能互相修改。
+  - `start-ad.cmd` 与 `AccountSetup.java` 初始化缺少的账号，`SecurityConfig.java` 限制角色。`008_slots.sql` 用联合唯一键防重，`SlotRepo.java` 按归属查询和更新。`Slots.vue` 通过 `SlotApi.java` 调用 `SlotService.java`。
+  - 平台 123 项测试通过。会员页测试最初同时匹配行标题和确认提示，改用行标题定位后 Chrome 5 项全部通过。见[媒体广告位](docs/知识点/14-媒体广告位.md)。
+
+- 新增广告投放类目。商家选类目后，商家列表与管理员审核页显示相同的值。已有广告和未传类目的旧请求默认通用，非法类目拒绝入库。
+  - `007_ad_category.sql` 增加字段，`Category.java` 复用兴趣词表，`AdApi.java` 提供类目选项，`AdvertiserAdService.java` 校验并保存。`AdForm.vue`、`Ads.vue` 和 `Review.vue` 负责选择与展示。
+  - 集中运行 `./check-ad.ps1 -Browser -Offline`，120 项平台测试和 4 项浏览器测试通过。详见[投放类目](docs/知识点/13-投放类目.md)。
+
+- 新增独立电商站。用 Vue 3 展示四件商品，打开详情才上报。用 MyBatis 显式查询商品类目，两个站点通过 HTTP 通信，各自使用独立 MySQL。
+  - 对应 `shop/ui/Shop.vue`、`ProductMapper.java`、`ProductService.java`、`ViewClient.java`、`shop/compose.yaml` 和 `start-shop.ps1`。
+- 新增平台浏览接收接口。Spring Security 确定商家身份，JPA 事务、联合主键和条件更新共同防止重复事件或旧浏览覆盖新兴趣。
+  - 对应 `006_views.sql`、`ViewApi.java`、`InterestService.java` 和 `InterestRepo.java`。
+- 新增双站联测。在隔离库运行 `./check-shop.ps1 -Browser -Offline`，电商 4 项、平台 117 项、Chrome 5 项全部通过。demo-c 从坚果切换到运动鞋再到衣服，demo-d 保持篮球。
+  - 对应 `ShopTest.java`、`ViewTest.java`、`platform.spec.js`。设计和复现步骤见[浏览上报](docs/知识点/12-浏览上报.md)。
+
 ## 12.23
 
 - **新增管理员兴趣档案管理。** 在 [兴趣档案](http://localhost:8081/admin/interests) 按访客标识查询、首次设置和修正类目。切换标识时清空旧表单，避免把修改保存给另一个人。本次未接入电商上报和广告匹配。
