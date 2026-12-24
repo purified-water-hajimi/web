@@ -44,6 +44,10 @@ powershell.exe -NoLogo -NoProfile -Command ^
     "$OutputEncoding = [Text.UTF8Encoding]::new($false);" ^
     "Get-Content -Raw -Encoding UTF8 .\ad-platform\demo\db\007_ad_category.sql | docker compose exec -T -e MYSQL_PWD ad-platform-db mysql -h 127.0.0.1 -u $db.MYSQL_USER $db.MYSQL_DATABASE;" ^
     "if ($LASTEXITCODE -ne 0) { throw 'Failed to apply 007_ad_category.sql.' }" ^
+    "Get-Content -Raw -Encoding UTF8 .\ad-platform\demo\db\008_slots.sql | docker compose exec -T -e MYSQL_PWD ad-platform-db mysql -h 127.0.0.1 -u $db.MYSQL_USER $db.MYSQL_DATABASE;" ^
+    "if ($LASTEXITCODE -ne 0) { throw 'Failed to apply 008_slots.sql.' }" ^
+    "$media = @(docker compose exec -T -e MYSQL_PWD ad-platform-db mysql -N -s -h 127.0.0.1 -u $db.MYSQL_USER $db.MYSQL_DATABASE -e 'SELECT username FROM platform_users WHERE username IN (''news'',''feed'')');" ^
+    "if ($LASTEXITCODE) { throw 'Cannot check publisher accounts.' }" ^
     "$env:MYSQL_PWD = $null;" ^
     "$env:AD_DB_PASSWORD = $db.MYSQL_PASSWORD;" ^
     "$url = 'http://localhost:8081/advertiser/ads';" ^
@@ -52,7 +56,7 @@ powershell.exe -NoLogo -NoProfile -Command ^
     "if ($code -eq '401') { Write-Host 'Login required. Already running:' $url; exit 0 }" ^
     "if ($code -ne '000') { throw ('Port 8081 returned HTTP ' + $code + '. Stop the previous application first.') }" ^
     "function Read-LoginPwd($name) {" ^
-    "    $inputPwd = Read-Host ('Set a new database login password for ' + $name) -AsSecureString;" ^
+    "    $inputPwd = Read-Host ('Set a website password for ' + $name) -AsSecureString;" ^
     "    $secret = [pscredential]::new($name, $inputPwd).GetNetworkCredential().Password;" ^
     "    if ([string]::IsNullOrWhiteSpace($secret) -or [Text.Encoding]::UTF8.GetByteCount($secret) -gt 72) { throw 'Use a non-blank password of at most 72 UTF-8 bytes.' }" ^
     "    return $secret;" ^
@@ -63,6 +67,13 @@ powershell.exe -NoLogo -NoProfile -Command ^
     "    if (!$env:AD_INIT_FIRST) { $env:AD_INIT_FIRST = Read-LoginPwd 'merchant' }" ^
     "    if (!$env:AD_INIT_SECOND) { $env:AD_INIT_SECOND = Read-LoginPwd 'merchant-b' }" ^
     "    $env:AD_INIT_ENABLED = 'true';" ^
+    "};" ^
+    "foreach ($name in 'news','feed') {" ^
+    "    if ($media -notcontains $name) {" ^
+    "        $key = 'AD_INIT_' + $name.ToUpperInvariant();" ^
+    "        if (![Environment]::GetEnvironmentVariable($key)) { [Environment]::SetEnvironmentVariable($key, (Read-LoginPwd $name), 'Process') }" ^
+    "        $env:AD_INIT_ENABLED = 'true';" ^
+    "    }" ^
     "};" ^
     "Write-Host 'When startup finishes, open' $url;" ^
     "Write-Host 'Keep this window open. Press Ctrl+C to stop.';" ^

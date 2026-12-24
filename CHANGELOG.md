@@ -2,6 +2,10 @@
 
 ## 12.24
 
+- 新增新闻站和图文站的媒体账号及广告位管理页。可新增、查看、停用和恢复广告位。不同媒体允许同编号，不能互相修改。
+  - `start-ad.cmd` 与 `AccountSetup.java` 初始化缺少的账号，`SecurityConfig.java` 限制角色。`008_slots.sql` 用联合唯一键防重，`SlotRepo.java` 按归属查询和更新。`Slots.vue` 通过 `SlotApi.java` 调用 `SlotService.java`。
+  - 平台 123 项测试通过。会员页测试最初同时匹配行标题和确认提示，改用行标题定位后 Chrome 5 项全部通过。见[媒体广告位](docs/知识点/14-媒体广告位.md)。
+
 - 新增广告投放类目。商家选类目后，商家列表与管理员审核页显示相同的值。已有广告和未传类目的旧请求默认通用，非法类目拒绝入库。
   - `007_ad_category.sql` 增加字段，`Category.java` 复用兴趣词表，`AdApi.java` 提供类目选项，`AdvertiserAdService.java` 校验并保存。`AdForm.vue`、`Ads.vue` 和 `Review.vue` 负责选择与展示。
   - 集中运行 `./check-ad.ps1 -Browser -Offline`，120 项平台测试和 4 项浏览器测试通过。详见[投放类目](docs/知识点/13-投放类目.md)。

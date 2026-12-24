@@ -6,7 +6,7 @@ const db = process.env.SPRING_DATASOURCE_URL || ''
 if (!/^jdbc:mysql:\/\/127\.0\.0\.1:\d+\/ad_checks$/.test(db)) {
     throw new Error('Use check-ad.ps1 -Browser with an isolated test database.')
 }
-for (const name of ['ADMIN', 'FIRST', 'SECOND']) {
+for (const name of ['ADMIN', 'FIRST', 'SECOND', 'NEWS', 'FEED']) {
     process.env['AD_INIT_' + name] ??= randomUUID()
 }
 

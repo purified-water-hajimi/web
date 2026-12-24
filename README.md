@@ -27,7 +27,7 @@
 
 [GitHub Actions](.github/workflows/ad-check.yml) 在推送和 PR 时运行相同检查。普通 `mvn test` 直接使用当前数据源，建议优先使用隔离脚本。
 
-安装 Chrome 后可在根目录运行 `.\check-ad.ps1 -Browser`。它在同一个临时库上用 18652 端口启动独立网站，Playwright 用临时账号验证会员、广告审核、提交和重新提交。看到 `4 passed` 及最终检查通过表示成功。普通检查和 CI 编译 Vue 并执行 Java 测试，不启动 Chrome。
+安装 Chrome 后可在根目录运行 `.\check-ad.ps1 -Browser`。它在临时库上用 18652 端口启动网站，Playwright 用临时账号验证会员、广告位、兴趣、审核、提交和重新提交。普通检查和 CI 编译 Vue 并执行 Java 测试，不启动 Chrome。
 
 ## 启动开发网站
 
@@ -48,12 +48,13 @@ Windows 用户可以在仓库根目录运行以下启动脚本。
 | 商家广告 | [我的广告](http://localhost:8081/advertiser/ads) 使用 `merchant` 或 `merchant-b` 登录，可提交、筛选和编辑被拒广告 |
 | 管理员审核 | [待审核广告](http://localhost:8081/admin/ads/pending) 使用 `admin` 登录 |
 | 管理员会员管理 | [会员管理](http://localhost:8081/admin/members) 使用 `admin` 登录，可按电商和媒体筛选 |
+| 媒体广告位 | [我的广告位](http://localhost:8081/publisher/slots) 使用 `news` 或 `feed` 登录，可新增、停用、启用本媒体广告位 |
 
 ## 首次登录与重启
 
 在仓库根目录执行 `.\start-ad.cmd`。当 `platform_users` 为空时，依次为 `admin`、`merchant`、`merchant-b` 设置网站密码。输入时不回显。使用各自独立的强密码，避免空白密码，UTF-8 编码后不能超过 72 字节。不要使用 MySQL 密码。两个商家账号分别绑定会员 1、2。
 
-启动完成后打开上表对应地址，用浏览器弹出的登录框输入账号和密码。重启仍使用原密码。已有任何账号时，脚本不会补建账号、重置密码或恢复停用状态。原来的 `merchant`、`merchants` 启动参数不再需要。直接执行 Maven 启动不会提示创建账号。此项目使用 HTTP Basic，仅在本机练习。联网部署前需配置 HTTPS。
+脚本会另外检查新闻站 `news` 和图文站 `feed`，仅为缺少的媒体账号提示设置密码并创建会员。首次升级前需停止旧进程。已有密码和停用状态保持不变。直接执行 Maven 启动不会提示创建账号。此项目使用 HTTP Basic，仅在本机练习。切换账号时可用另一个浏览器或新的隐私会话。
 
 ## 兴趣档案验收
 
