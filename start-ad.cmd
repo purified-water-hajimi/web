@@ -39,6 +39,8 @@ powershell.exe -NoLogo -NoProfile -Command ^
     "if ($LASTEXITCODE -ne 0 -or $count -notmatch '^[0-9]+$') { throw 'Check the database. Apply 004_platform_accounts.sql before starting.' }" ^
     "Get-Content -Raw -Encoding UTF8 .\ad-platform\demo\db\005_interests.sql | docker compose exec -T -e MYSQL_PWD ad-platform-db mysql -h 127.0.0.1 -u $db.MYSQL_USER $db.MYSQL_DATABASE;" ^
     "if ($LASTEXITCODE -ne 0) { throw 'Failed to apply 005_interests.sql.' }" ^
+    "Get-Content -Raw -Encoding UTF8 .\ad-platform\demo\db\006_views.sql | docker compose exec -T -e MYSQL_PWD ad-platform-db mysql -h 127.0.0.1 -u $db.MYSQL_USER $db.MYSQL_DATABASE;" ^
+    "if ($LASTEXITCODE -ne 0) { throw 'Failed to apply 006_views.sql.' }" ^
     "$env:MYSQL_PWD = $null;" ^
     "$env:AD_DB_PASSWORD = $db.MYSQL_PASSWORD;" ^
     "$url = 'http://localhost:8081/advertiser/ads';" ^
