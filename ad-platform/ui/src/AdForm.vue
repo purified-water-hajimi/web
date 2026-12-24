@@ -1,17 +1,28 @@
 <script setup>
-import { ref } from 'vue'
-import { post } from './api'
+import { onMounted, ref } from 'vue'
+import { get, post } from './api'
 import { parseImageUrl, canLoadImage } from './image'
 
 const props = defineProps({ id: String, edit: Object })
 const emit = defineEmits(['saved'])
 const name = ref('')
+const choices = ref([])
+const category = ref('通用')
 const url = ref(props.edit?.imgUrl || '')
 const budget = ref(props.edit?.budget == null ? '' : props.edit.budget.toFixed(2))
 const busy = ref(false)
 const error = ref('')
 const feedback = ref('')
 const urlErr = '请填写完整的 HTTP 或 HTTPS 素材地址。'
+
+onMounted(async () => {
+    if (props.id) return
+    try {
+        choices.value = await get('/advertiser/ads/categories')
+    } catch (err) {
+        error.value = '投放类目加载失败，请刷新页面。' + err.message
+    }
+})
 
 async function submit() {
     if (busy.value) return
@@ -31,7 +42,10 @@ async function submit() {
         feedback.value = ''
         const path = '/advertiser/ads' + (props.id ? '/' + props.id + '/resubmit' : '')
         const body = { creativeUrl: url.value.trim(), budgetAmount: budget.value }
-        if (!props.id) body.name = name.value
+        if (!props.id) {
+            body.name = name.value
+            body.category = category.value
+        }
         emit('saved', await post(path, body))
     } catch (err) {
         error.value = err.message
@@ -53,6 +67,10 @@ async function submit() {
             <div v-if="!edit">
                 <label for="ad-name">广告名称</label>
                 <input id="ad-name" v-model="name" name="name" maxlength="120" placeholder="填写商品或活动名称" required :disabled="busy">
+                <label for="category">投放类目</label>
+                <select id="category" v-model="category" required :disabled="busy">
+                    <option v-for="item in choices" :key="item" :value="item">{{ item }}</option>
+                </select>
             </div>
             <div>
                 <label for="ad-creative-url">素材地址</label>
@@ -67,7 +85,7 @@ async function submit() {
                        type="text" placeholder="0.00" required :disabled="busy">
             </div>
             <div class="actions">
-                <button class="primary" type="submit" :disabled="busy">{{ edit ? '重新提交审核' : '提交审核' }}</button>
+                <button class="primary" type="submit" :disabled="busy || (!id && !choices.length)">{{ edit ? '重新提交审核' : '提交审核' }}</button>
                 <a v-if="edit" href="/advertiser/ads?status=REJECTED">取消</a>
             </div>
         </form>

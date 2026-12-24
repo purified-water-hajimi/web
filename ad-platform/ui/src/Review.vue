@@ -48,7 +48,7 @@ function remove(row) {
             <tbody>
                 <tr v-for="row in rows" :key="row.id">
                     <td>{{ row.id }}</td>
-                    <td>{{ row.name }}</td>
+                    <td>{{ row.name }}<small>投放类目 · {{ row.category }}</small></td>
                     <td class="review-cell">
                         <div class="review-row">
                             <button class="primary" :disabled="busy" @click="review(row, 'approve')">批准</button>

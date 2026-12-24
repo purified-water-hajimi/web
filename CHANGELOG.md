@@ -2,6 +2,10 @@
 
 ## 12.24
 
+- 新增广告投放类目。商家选类目后，商家列表与管理员审核页显示相同的值。已有广告和未传类目的旧请求默认通用，非法类目拒绝入库。
+  - `007_ad_category.sql` 增加字段，`Category.java` 复用兴趣词表，`AdApi.java` 提供类目选项，`AdvertiserAdService.java` 校验并保存。`AdForm.vue`、`Ads.vue` 和 `Review.vue` 负责选择与展示。
+  - 集中运行 `./check-ad.ps1 -Browser -Offline`，120 项平台测试和 4 项浏览器测试通过。详见[投放类目](docs/知识点/13-投放类目.md)。
+
 - 新增独立电商站。用 Vue 3 展示四件商品，打开详情才上报。用 MyBatis 显式查询商品类目，两个站点通过 HTTP 通信，各自使用独立 MySQL。
   - 对应 `shop/ui/Shop.vue`、`ProductMapper.java`、`ProductService.java`、`ViewClient.java`、`shop/compose.yaml` 和 `start-shop.ps1`。
 - 新增平台浏览接收接口。Spring Security 确定商家身份，JPA 事务、联合主键和条件更新共同防止重复事件或旧浏览覆盖新兴趣。

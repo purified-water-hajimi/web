@@ -33,6 +33,28 @@ class MerchantAdTest {
     private JdbcTemplate jdbc;
 
     @Test
+    void savesCategory() {
+        adSvc.submitAd(1L, "限时特惠", IMG, BUDGET, "运动鞋");
+        assertTrue(adSvc.findMyAds(1L, null).stream()
+                .anyMatch(row -> row.name().equals("限时特惠") && row.category().equals("运动鞋")));
+    }
+
+    @Test
+    void defaultCategory() {
+        adSvc.submitAd(1L, "旧版提交", IMG, BUDGET, null);
+        assertTrue(adSvc.findMyAds(1L, null).stream()
+                .anyMatch(row -> row.name().equals("旧版提交") && row.category().equals("通用")));
+    }
+
+    @Test
+    void badCategory() {
+        long count = ads.count();
+        assertThrows(IllegalArgumentException.class,
+                () -> adSvc.submitAd(1L, "新品", IMG, BUDGET, "任意类目"));
+        assertEquals(count, ads.count());
+    }
+
+    @Test
     void resubmitsOnce() {
         Ad ad = rejected(1L);
         long id = ad.getId();

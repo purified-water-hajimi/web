@@ -3,6 +3,7 @@ package com.example.adplatform.service;
 import java.util.List;
 import java.util.UUID;
 
+import com.example.adplatform.domain.Category;
 import com.example.adplatform.entity.Interest;
 import com.example.adplatform.repository.InterestRepo;
 import org.springframework.stereotype.Service;
@@ -11,8 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class InterestService {
 
-    private static final List<String> CHOICES = List.of(
-            "运动鞋", "篮球", "衣服", "裤子", "燕麦", "方便面", "坚果", "收纳箱", "咖啡机");
+    private static final List<String> CHOICES = Category.INTERESTS;
 
     private final InterestRepo interests;
 
