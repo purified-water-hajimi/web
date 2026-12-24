@@ -33,6 +33,7 @@ jobs:
           cache-dependency-path: |
             ad-platform/demo/pom.xml
             shop/pom.xml
+            news/pom.xml
       - name: Set up Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
@@ -43,3 +44,6 @@ jobs:
       - name: Verify shop and MyBatis against isolated MySQL
         shell: pwsh
         run: ./check-shop.ps1
+      - name: Verify news with isolated MySQL
+        shell: pwsh
+        run: ./check-news.ps1

@@ -117,6 +117,7 @@ test('筛选、回填、非法预算和重新提交', async ({ browser }) => {
 })
 
 test('媒体创建、停用和恢复广告位', async ({ browser }) => {
+    test.setTimeout(90000)
     const page = await open(browser, 'news', process.env.AD_INIT_NEWS)
     await page.goto('/publisher/slots')
     await page.getByLabel('广告位名称').fill('首页推荐')
@@ -155,6 +156,29 @@ test('媒体创建、停用和恢复广告位', async ({ browser }) => {
         await page.getByLabel('试投访客').fill(who)
         await row.getByRole('button', { name: '试投' }).click()
         await expect(page.getByRole('img', { name: '试投' + category })).toBeVisible()
+    }
+    if (process.env.NEWS_TEST_URL) {
+        const store = await browser.newPage()
+        const news = await browser.newPage({ viewport: { width: 390, height: 844 } })
+        await news.route(image, route => route.fulfill({
+            contentType: 'image/svg+xml',
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="50"><rect width="120" height="50"/></svg>'
+        }))
+        for (const [who, category] of [['demo-a', '运动鞋'], ['demo-b', '衣服']]) {
+            await store.goto('http://127.0.0.1:18653/')
+            await store.getByLabel('当前访客').selectOption(who)
+            await store.getByRole('button').filter({ hasText: category }).click()
+            await expect(store.getByRole('status')).toContainText('浏览已上报')
+        }
+        await news.goto('http://127.0.0.1:18654/')
+        await expect(news.getByRole('img', { name: '试投运动鞋' })).toBeVisible()
+        await news.getByLabel('当前访客').selectOption('demo-b')
+        await expect(news.getByRole('img', { name: '试投衣服' })).toBeVisible()
+        await news.getByRole('button', { name: /老码头/ }).click()
+        await expect(news.getByText(/早上六点/)).toBeVisible()
+        expect(await news.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+        await store.close()
+        await news.close()
     }
     await shop.close()
     await panel.close()

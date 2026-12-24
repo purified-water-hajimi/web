@@ -2,6 +2,10 @@
 
 ## 12.24
 
+- 新增独立新闻站“江岸日报”。Java 25、MyBatis 和独立 MySQL 提供示例新闻，Vue 支持展开正文与切换访客。新闻站通过 HTTP 请求广告平台，不跨库查询。
+  - `news/compose.yaml`、`schema.sql` 和 `StoryMapper.java` 管理新闻库。`NewsApi.java`、`NewsService.java`、`AdClient.java` 分开处理请求、新闻查询和平台认证。`News.vue` 将广告放在头条下方，图片失效时收起。
+  - `check-news.ps1 -Browser -Offline` 通过新闻 4 项、电商 4 项、平台 127 项、Chrome 6 项。两位访客在电商浏览不同商品后，新闻页面同位分别显示运动鞋和衣服。测试使用临时数据库和模拟素材。详见[新闻站](docs/知识点/16-新闻站.md)。
+
 - 新增媒体广告位试投。检查媒体归属、广告位状态、商家状态、审核结果、素材和剩余预算，优先匹配兴趣，未命中时随机选通用广告。
   - `009_delivery.sql` 新增分发记录和花费表。`DeliveryApi.java`、`DeliveryService.java`、`SlotRepo.java` 和 `AdRepository.java` 在事务中选择广告并记录投放编号，`Slots.vue` 展示结果。试投不扣费。
   - `DeliveryTest.java` 和 `platform.spec.js` 覆盖同位不同访客、通用兜底、无广告、预算不足与权限。平台 127 项、Chrome 5 项通过。见[精准投放](docs/知识点/15-精准投放.md)。
