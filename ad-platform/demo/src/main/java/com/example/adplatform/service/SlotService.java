@@ -1,6 +1,8 @@
 package com.example.adplatform.service;
 
 import java.util.List;
+import java.math.BigDecimal;
+import com.example.adplatform.repository.BillRepo;
 
 import com.example.adplatform.entity.Slot;
 import com.example.adplatform.repository.SlotRepo;
@@ -10,15 +12,22 @@ import org.springframework.stereotype.Service;
 public class SlotService {
     private final SlotRepo slots;
 
-    public SlotService(SlotRepo slots) {
+    private final BillRepo bills;
+
+    public SlotService(SlotRepo slots, BillRepo bills) {
+        this.bills = bills;
         this.slots = slots;
     }
 
-    public record Row(String code, String name, boolean enabled) {}
+    public record Row(String code, String name, boolean enabled, long views, long clicks, BigDecimal income) {}
 
     public List<Row> list(long owner) {
+        var stats = bills.bySlot(owner);
         return slots.findByMemberIdOrderByIdDesc(owner).stream()
-                .map(s -> new Row(s.getCode(), s.getName(), s.isEnabled())).toList();
+                .map(s -> {
+                    var sum = stats.getOrDefault(s.getCode(), BillRepo.Stats.ZERO);
+                    return new Row(s.getCode(), s.getName(), s.isEnabled(), sum.views(), sum.clicks(), sum.total());
+                }).toList();
     }
 
     public void create(long owner, String code, String name) {

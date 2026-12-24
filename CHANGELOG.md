@@ -2,6 +2,20 @@
 
 ## 12.24
 
+- 新增独立图文站“拾刻”。Vue 3 实现动态广场、三张预设配图、搜索、话题、点赞和评论。图文站独用 8084、MySQL 3310、course_feed 和 FEED_SESSION。
+  - `feed/compose.yaml`、`schema.sql` 和 `PostMapper.java` 负责独立持久化，联合主键避免重复点赞。`FeedApi.java` 和 `FeedService.java` 校验访客、内容及配图。`Feed.vue`、`feed.css` 处理桌面与移动端交互。
+  - `Promo.vue` 和 `AdClient.java` 使用 feed 媒体身份请求首条动态后的广告，分别上报曝光和点击。新闻站与图文站使用相同广告位编号，账单按媒体隔离。
+  - 运行 `check-feed.ps1 -Browser -Offline`，图文 5 项、新闻 5 项、电商 4 项、广告平台 130 项和 Chrome 6 个流程全部通过。普通点赞未计为广告点击，两家媒体各点击一次后各自显示 1 次。使用隔离库和模拟广告图片。见[图文站知识点](docs/知识点/18-图文站.md)。
+
+- 新增新闻广告曝光、点击及结算。演示费率为曝光 0.01 元、点击 0.10 元。媒体按广告位看收入，商家按广告看花费和剩余预算。
+  - `010_bills.sql`、`BillRepo.java` 和 `BillService.java` 通过唯一键、行锁和事务防止重复结算，校验余额及投放归属。`Ads.vue`、`Slots.vue` 展示统计。
+  - `News.vue` 在图片进入视口后上报曝光，点击打开大图。`NewsApi.java` 和 `AdClient.java` 校验会话归属并通过媒体账号转发事件。
+  - 新闻 5 项、电商 4 项、平台 130 项 Java 测试通过。首次浏览器检查发现循环内弹窗引用为数组，移到列表外并补充弹窗断言后，6 个 Chrome 流程复测通过。10 元广告曝光并点击一次后剩余 9.89 元。见[广告结算](docs/知识点/17-广告结算.md)。
+
+- 新增独立新闻站“江岸日报”。Java 25、MyBatis 和独立 MySQL 提供示例新闻，Vue 支持展开正文与切换访客。新闻站通过 HTTP 请求广告平台，不跨库查询。
+  - `news/compose.yaml`、`schema.sql` 和 `StoryMapper.java` 管理新闻库。`NewsApi.java`、`NewsService.java`、`AdClient.java` 分开处理请求、新闻查询和平台认证。`News.vue` 将广告放在头条下方，图片失效时收起。
+  - `check-news.ps1 -Browser -Offline` 通过新闻 4 项、电商 4 项、平台 127 项、Chrome 6 项。两位访客在电商浏览不同商品后，新闻页面同位分别显示运动鞋和衣服。测试使用临时数据库和模拟素材。详见[新闻站](docs/知识点/16-新闻站.md)。
+
 - 新增媒体广告位试投。检查媒体归属、广告位状态、商家状态、审核结果、素材和剩余预算，优先匹配兴趣，未命中时随机选通用广告。
   - `009_delivery.sql` 新增分发记录和花费表。`DeliveryApi.java`、`DeliveryService.java`、`SlotRepo.java` 和 `AdRepository.java` 在事务中选择广告并记录投放编号，`Slots.vue` 展示结果。试投不扣费。
   - `DeliveryTest.java` 和 `platform.spec.js` 覆盖同位不同访客、通用兜底、无广告、预算不足与权限。平台 127 项、Chrome 5 项通过。见[精准投放](docs/知识点/15-精准投放.md)。

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360">
+<defs><pattern id="cloth" width="60" height="60" patternUnits="userSpaceOnUse"><path fill="#fff3db" d="M0 0h60v60H0z"/><path stroke="#f0b881" stroke-width="20" opacity=".45" d="M0 15h60M15 0v60"/></pattern></defs>
+<path fill="url(#cloth)" d="M0 0h800v360H0z"/><circle fill="#ba8968" cx="352" cy="205" r="163"/><circle fill="#fffcf0" cx="337" cy="187" r="163"/><circle fill="#9db8ae" cx="337" cy="187" r="140"/><circle fill="#fffbed" cx="337" cy="187" r="130"/>
+<path fill="#b46930" d="M301 68q180 4 153 154l-49 21-26-41-55-16-31-60z"/>
+<path stroke="#ffca6d" stroke-width="15" stroke-linecap="round" d="M370 123l12 7m24 32 12-7m-5 38 13 7m-91-105 15 5m-7 59 12-7m32 38 9 4"/>
+<g fill="#354269"><circle cx="251" cy="154" r="21"/><circle cx="276" cy="116" r="15"/><circle cx="279" cy="185" r="17"/><circle cx="392" cy="261" r="21"/></g>
+<path fill="#df5440" d="M231 226q46-50 90 49-78 40-90-49m103-10q51-33 22 76-62-20-22-76"/>
+<circle cx="632" cy="118" r="84" fill="#fffcf0"/><circle cx="632" cy="118" r="68" fill="#643d2b"/><path stroke="#fffced" stroke-width="27" stroke-linecap="round" d="M695 151l52 26"/>
+<path fill="#418357" d="M630 360q-107-101-57-123 40 0 57 123-5-100 109-123 1 74-109 123"/>
+</svg>

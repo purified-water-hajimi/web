@@ -1,0 +1,20 @@
+name: course-news
+services:
+  news-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: course_news
+      MYSQL_USER: news
+      MYSQL_PASSWORD: ${NEWS_DB_PASSWORD:?Missing news database password}
+    ports:
+      - "127.0.0.1:3309:3306"
+    volumes:
+      - news-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+volumes:
+  news-data:

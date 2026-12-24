@@ -12,6 +12,7 @@ import com.example.adplatform.dto.AdEdit;
 import com.example.adplatform.dto.AdRow;
 import com.example.adplatform.entity.Ad;
 import com.example.adplatform.repository.AdRepository;
+import com.example.adplatform.repository.BillRepo;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -21,7 +22,10 @@ public class AdvertiserAdService {
 
     private final AdRepository adRepo;
 
-    public AdvertiserAdService(AdRepository adRepo) {
+    private final BillRepo bills;
+
+    public AdvertiserAdService(AdRepository adRepo, BillRepo bills) {
+        this.bills = bills;
         this.adRepo = adRepo;
     }
 
@@ -34,12 +38,16 @@ public class AdvertiserAdService {
                     merchantId, status);
         }
 
-        return ads.stream().map(AdvertiserAdService::toRow).toList();
+        var stats = bills.byAd(merchantId);
+        return ads.stream().map(ad -> toRow(ad,
+                stats.getOrDefault(ad.getId().toString(), BillRepo.Stats.ZERO))).toList();
     }
 
-    private static AdRow toRow(Ad ad) {
+    private static AdRow toRow(Ad ad, BillRepo.Stats sum) {
         String reason = ad.getStatus() == AdStatus.REJECTED ? ad.getRejectionReason() : null;
-        return new AdRow(ad.getId(), ad.getName(), ad.getStatus(), reason, ad.getCategory());
+        var left = ad.getBudget() == null ? null : ad.getBudget().subtract(sum.total());
+        return new AdRow(ad.getId(), ad.getName(), ad.getStatus(), reason, ad.getCategory(),
+                sum.views(), sum.clicks(), sum.total(), left);
     }
 
     public Optional<AdEdit> findRejected(long merchantId, long adId) {
