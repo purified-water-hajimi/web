@@ -38,18 +38,30 @@ public class AdClient {
     }
 
     public Ad fetch(String visitor) {
-        var empty = new Ad(false, null, null, null);
+        return send("/api/publisher/slots/feed-card-01/deliver", Map.of("visitor", visitor), Ad.class,
+                new Ad(false, null, null, null));
+    }
+
+    record Reply(String result) {}
+
+    public boolean report(String id, String type) {
+        var event = Map.of("deliveryId", id, "eventId", id + "-" + type, "type", type);
+        var reply = send("/api/publisher/slots/events", event, Reply.class, new Reply("failed"));
+        return "charged".equals(reply.result()) || "duplicate".equals(reply.result());
+    }
+
+    private <T> T send(String path, Map<String, String> payload, Class<T> target, T empty) {
         try {
             var handler = HttpResponse.BodyHandlers.ofString();
             var session = client.send(request("/api/session").GET().build(), handler);
             if (session.statusCode() != 200) return empty;
             var csrf = json.readValue(session.body(), Token.class);
-            var body = json.writeValueAsString(Map.of("visitor", visitor));
-            var req = request("/api/publisher/slots/feed-card-01/deliver")
+            var body = json.writeValueAsString(payload);
+            var req = request(path)
                     .header(csrf.header(), csrf.token()).header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(body)).build();
             var res = client.send(req, handler);
-            if (res.statusCode() == 200) return json.readValue(res.body(), Ad.class);
+            if (res.statusCode() == 200) return json.readValue(res.body(), target);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
         } catch (java.io.IOException | RuntimeException ex) {

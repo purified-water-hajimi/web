@@ -2,6 +2,11 @@
 
 ## 12.24
 
+- 新增新闻广告曝光、点击及结算。演示费率为曝光 0.01 元、点击 0.10 元。媒体按广告位看收入，商家按广告看花费和剩余预算。
+  - `010_bills.sql`、`BillRepo.java` 和 `BillService.java` 通过唯一键、行锁和事务防止重复结算，校验余额及投放归属。`Ads.vue`、`Slots.vue` 展示统计。
+  - `News.vue` 在图片进入视口后上报曝光，点击打开大图。`NewsApi.java` 和 `AdClient.java` 校验会话归属并通过媒体账号转发事件。
+  - 新闻 5 项、电商 4 项、平台 130 项 Java 测试通过。首次浏览器检查发现循环内弹窗引用为数组，移到列表外并补充弹窗断言后，6 个 Chrome 流程复测通过。10 元广告曝光并点击一次后剩余 9.89 元。见[广告结算](docs/知识点/17-广告结算.md)。
+
 - 新增独立新闻站“江岸日报”。Java 25、MyBatis 和独立 MySQL 提供示例新闻，Vue 支持展开正文与切换访客。新闻站通过 HTTP 请求广告平台，不跨库查询。
   - `news/compose.yaml`、`schema.sql` 和 `StoryMapper.java` 管理新闻库。`NewsApi.java`、`NewsService.java`、`AdClient.java` 分开处理请求、新闻查询和平台认证。`News.vue` 将广告放在头条下方，图片失效时收起。
   - `check-news.ps1 -Browser -Offline` 通过新闻 4 项、电商 4 项、平台 127 项、Chrome 6 项。两位访客在电商浏览不同商品后，新闻页面同位分别显示运动鞋和衣服。测试使用临时数据库和模拟素材。详见[新闻站](docs/知识点/16-新闻站.md)。

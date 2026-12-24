@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 
 const stories = ref([])
 const visitor = ref('demo-a')
@@ -7,6 +7,46 @@ const ad = ref(null)
 const opened = ref(null)
 const error = ref(false)
 let seq = 0
+let observer
+let exposure
+const preview = ref(null)
+const ready = ref(false)
+
+async function report(id, type) {
+    try {
+        const res = await fetch('/api/events', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ deliveryId: id, type }), keepalive: true
+        })
+        return res.ok && (await res.json()).accepted
+    } catch {
+        return false
+    }
+}
+
+function show(id) {
+    if (!exposure) exposure = report(id, 'view')
+    return exposure
+}
+
+function watchImage(event) {
+    ready.value = true
+    const id = ad.value.deliveryId
+    observer = new IntersectionObserver(([entry], obs) => {
+        if (!entry.isIntersecting || ad.value?.deliveryId !== id) return
+        obs.disconnect()
+        show(id)
+    })
+    observer.observe(event.target)
+}
+
+async function expand() {
+    const id = ad.value.deliveryId
+    preview.value.showModal()
+    if (await show(id) || await report(id, 'view')) await report(id, 'click')
+}
+
+onUnmounted(() => observer?.disconnect())
 
 async function load() {
     error.value = false
@@ -20,6 +60,9 @@ async function load() {
 }
 
 async function requestAd() {
+    ready.value = false
+    observer?.disconnect()
+    exposure = null
     const id = ++seq
     ad.value = null
     try {
@@ -72,10 +115,17 @@ onMounted(() => {
                 </div>
             </article>
             <aside v-if="s.id === 1 && ad" :key="ad.deliveryId" aria-label="广告">
-                <img :src="ad.imgUrl" :alt="ad.name" referrerpolicy="no-referrer" @error="ad = null">
-                <b>{{ ad.name }}</b><span>广告</span>
+                <button class="creative" :disabled="!ready" @click="expand">
+                    <img :src="ad.imgUrl" :alt="ad.name" referrerpolicy="no-referrer" @load="watchImage" @error="ad = null">
+                    <b>{{ ad.name }}</b>
+                </button>
+                <span>广告</span>
             </aside>
         </template>
+        <dialog v-if="ad" ref="preview" aria-label="广告大图">
+            <button @click="preview.close()">关闭</button>
+            <img :src="ad.imgUrl" alt="" referrerpolicy="no-referrer">
+        </dialog>
     </main>
 </template>
 
@@ -99,7 +149,11 @@ button:hover { text-decoration: underline; }
 p, header span { color: #536578; line-height: 1.8; margin: 6px 0; }
 aside { background: #e6f3f9; padding: 14px 18px; }
 aside b { overflow-wrap: anywhere; }
-aside img { width: 28%; max-height: 135px; object-fit: contain; }
+.creative { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0; }
+.creative img { width: 28%; max-height: 135px; object-fit: contain; }
+dialog { border: none; padding: 18px; }
+dialog::backdrop { background: #102f50ac; }
+dialog img { display: block; max-width: 78vw; max-height: 75vh; margin-top: 12px; }
 aside span { white-space: nowrap; border: 1px solid #7494a6; padding: 2px 6px; }
 @media(max-width: 680px) {
     .lead { display: block; padding: 20px 0; }

@@ -38,6 +38,15 @@ class NewsTest {
     }
 
     @Test
+    void guardsEvent() throws Exception {
+        mvc.perform(post("/api/events").contentType("application/json")
+                .content("""
+                        {"deliveryId":"foreign","type":"view"}
+                        """)).andExpect(status().isForbidden());
+        verifyNoInteractions(client);
+    }
+
+    @Test
     void forwardsVisitor() throws Exception {
         when(client.fetch("demo-a")).thenReturn(new AdClient.Ad(true, "abc", "跑鞋", "https://example.org/a.png"));
         mvc.perform(post("/api/ad").param("visitor", "demo-a"))

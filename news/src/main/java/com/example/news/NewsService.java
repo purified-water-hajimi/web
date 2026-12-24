@@ -20,4 +20,8 @@ public class NewsService {
     public AdClient.Ad ad(String visitor) {
         return ads.fetch(visitor);
     }
+
+    public boolean report(String id, String type) {
+        return ads.report(id, type);
+    }
 }
