@@ -34,7 +34,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(rules -> {
                     rules.requestMatchers("/api/session").hasAnyRole("ADMIN", "ADVERTISER");
                     rules.requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN");
-                    rules.requestMatchers("/api/advertiser/ads", "/api/advertiser/ads/*/edit",
+                    rules.requestMatchers("/api/advertiser/views", "/api/advertiser/ads", "/api/advertiser/ads/*/edit",
                             "/api/advertiser/ads/*/resubmit").hasRole("ADVERTISER");
                     rules.requestMatchers("/advertiser/ads", "/advertiser/ads/*/edit",
                             "/advertiser/ads/*/resubmit").hasRole("ADVERTISER");
