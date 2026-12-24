@@ -41,6 +41,9 @@ powershell.exe -NoLogo -NoProfile -Command ^
     "if ($LASTEXITCODE -ne 0) { throw 'Failed to apply 005_interests.sql.' }" ^
     "Get-Content -Raw -Encoding UTF8 .\ad-platform\demo\db\006_views.sql | docker compose exec -T -e MYSQL_PWD ad-platform-db mysql -h 127.0.0.1 -u $db.MYSQL_USER $db.MYSQL_DATABASE;" ^
     "if ($LASTEXITCODE -ne 0) { throw 'Failed to apply 006_views.sql.' }" ^
+    "$OutputEncoding = [Text.UTF8Encoding]::new($false);" ^
+    "Get-Content -Raw -Encoding UTF8 .\ad-platform\demo\db\007_ad_category.sql | docker compose exec -T -e MYSQL_PWD ad-platform-db mysql -h 127.0.0.1 -u $db.MYSQL_USER $db.MYSQL_DATABASE;" ^
+    "if ($LASTEXITCODE -ne 0) { throw 'Failed to apply 007_ad_category.sql.' }" ^
     "$env:MYSQL_PWD = $null;" ^
     "$env:AD_DB_PASSWORD = $db.MYSQL_PASSWORD;" ^
     "$url = 'http://localhost:8081/advertiser/ads';" ^
