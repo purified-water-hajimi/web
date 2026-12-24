@@ -1,0 +1,20 @@
+name: course-shop
+services:
+  shop-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: course_shop
+      MYSQL_USER: shop
+      MYSQL_PASSWORD: ${SHOP_DB_PASSWORD:?Missing shop database password}
+    ports:
+      - "127.0.0.1:3308:3306"
+    volumes:
+      - shop-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+volumes:
+  shop-data:
