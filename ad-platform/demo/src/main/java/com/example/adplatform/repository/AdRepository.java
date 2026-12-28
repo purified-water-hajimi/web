@@ -14,6 +14,23 @@ import org.springframework.transaction.annotation.Transactional;
 
 public interface AdRepository extends JpaRepository<Ad, Long> {
 
+    interface Result {
+        Long getId();
+        String getName();
+        String getStatus();
+        String getReason();
+        BigDecimal getBudget();
+    }
+
+    @Query(value = """
+            SELECT a.id, a.name, a.status, a.rejection_reason AS reason, a.budget_amount AS budget
+            FROM ad_sources s
+            JOIN ads a ON a.id=s.ad_id AND a.merchant_id=s.merchant_id
+            WHERE s.merchant_id=?1 AND s.product_id=?2
+            ORDER BY a.id DESC
+            """, nativeQuery = true)
+    List<Result> byProduct(long owner, long productId);
+
     @Query(value = """
             SELECT a.* FROM ads a
             JOIN platform_members m ON m.id=a.merchant_id AND m.enabled=1 AND m.member_type='ADVERTISER'

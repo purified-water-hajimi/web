@@ -35,6 +35,17 @@ public class AdvertiserAdService {
         this.adRepo = adRepo;
     }
 
+    public record Review(long adId, String name, AdStatus status, String reason, BigDecimal budget) {}
+
+    public List<Review> reviews(long owner, long productId) {
+        if (productId <= 0) throw new IllegalArgumentException("商品编号无效");
+        return adRepo.byProduct(owner, productId).stream().map(row -> {
+            var status = AdStatus.valueOf(row.getStatus());
+            String reason = status == AdStatus.REJECTED ? row.getReason() : null;
+            return new Review(row.getId(), row.getName(), status, reason, row.getBudget());
+        }).toList();
+    }
+
     public List<AdRow> findMyAds(long merchantId, AdStatus status) {
         List<Ad> ads;
         if (status == null) {

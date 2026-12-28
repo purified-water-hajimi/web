@@ -22,10 +22,20 @@ public class AdService {
 
     public record Form(UUID requestId, String creativeUrl, String budgetAmount) {}
 
-    public PlatformClient.Receipt submit(String owner, long id, Form form) {
+    private SellerMapper.Row owned(String owner, long id) {
         var product = sellers.owned(owner, id);
         if (product == null) throw new NoSuchElementException();
         if (!seller.equals(owner)) throw new IllegalArgumentException("该店铺尚未绑定广告平台账号");
+        return product;
+    }
+
+    public PlatformClient.Review[] reviews(String owner, long id) {
+        owned(owner, id);
+        return platform.reviews(id);
+    }
+
+    public PlatformClient.Receipt submit(String owner, long id, Form form) {
+        var product = owned(owner, id);
         if (!product.listed()) throw new IllegalArgumentException("请先上架该商品");
         if (form.requestId() == null) throw new IllegalArgumentException("缺少提交编号");
         String url = form.creativeUrl() == null ? "" : form.creativeUrl().strip();

@@ -48,12 +48,36 @@ class SellerTest {
                 .andExpect(status().isNoContent());
     }
 
-    @Test
-    void validatesAds() throws Exception {
+    void seller() throws Exception {
         String pwd = UUID.randomUUID().toString();
         db.update("UPDATE sellers SET pass_hash=? WHERE login='seller'", encoder.encode(pwd));
         mvc.perform(write("/seller/login").param("username", "seller").param("password", pwd))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void guardsReviews() throws Exception {
+        String path = PATH + "/1/ads";
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        login();
+        mvc.perform(get(path).session(session)).andExpect(status().isNotFound());
+        verifyNoInteractions(client);
+    }
+
+    @Test
+    void retriesReviews() throws Exception {
+        seller();
+        mvc.perform(write(PATH + "/1/hide")).andExpect(status().isNoContent());
+        when(client.reviews(1L)).thenThrow(new IllegalStateException("查询失败"))
+                .thenReturn(new PlatformClient.Review[0]);
+        String path = PATH + "/1/ads";
+        mvc.perform(get(path).session(session)).andExpect(status().isBadGateway());
+        mvc.perform(get(path).session(session)).andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void validatesAds() throws Exception {
+        seller();
         var key = UUID.randomUUID();
         String path = PATH + "/1/ads";
         String body = """

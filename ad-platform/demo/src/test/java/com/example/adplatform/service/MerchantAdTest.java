@@ -33,6 +33,32 @@ class MerchantAdTest {
     private JdbcTemplate jdbc;
 
     @Test
+    void scopesReviews() {
+        var key = java.util.UUID.randomUUID();
+        long id = 87654321L;
+        var first = adSvc.submitProduct(1L, key, id, "上新", IMG, BUDGET, "篮球");
+        adSvc.submitProduct(2L, key, id, "上新", IMG, BUDGET, "篮球");
+        adSvc.submitProduct(1L, java.util.UUID.randomUUID(), id + 1, "上新", IMG, BUDGET, "篮球");
+        var last = adSvc.submitProduct(1L, java.util.UUID.randomUUID(), id, "促销", IMG, BUDGET, "篮球");
+        var rows = adSvc.reviews(1L, id);
+        assertEquals(2, rows.size());
+        assertEquals(last.adId(), rows.getFirst().adId());
+        assertEquals(first.adId(), rows.getLast().adId());
+        assertEquals("PENDING", rows.getFirst().status().name());
+    }
+
+    @Test
+    void readsApproval() {
+        var key = java.util.UUID.randomUUID();
+        var ad = adSvc.submitProduct(1L, key, 87654322L, "上新", IMG, BUDGET, "篮球");
+        assertEquals(1, ads.approvePendingAd(ad.adId()));
+        var row = adSvc.reviews(1L, 87654322L).getFirst();
+        assertEquals("APPROVED", row.status().name());
+        assertEquals(BUDGET, row.budget());
+        org.junit.jupiter.api.Assertions.assertNull(row.reason());
+    }
+
+    @Test
     void separatesRequests() {
         var key = java.util.UUID.randomUUID();
         var a = adSvc.submitProduct(1L, key, 1, "上新", IMG, BUDGET, "篮球");

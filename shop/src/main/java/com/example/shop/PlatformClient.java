@@ -1,5 +1,6 @@
 package com.example.shop;
 
+import java.math.BigDecimal;
 import java.net.CookieManager;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -52,6 +53,28 @@ public class PlatformClient {
     public record Draft(UUID requestId, long productId, String name, String category,
                         String creativeUrl, String budgetAmount) {}
     public record Receipt(long adId, String status, String message) {}
+    public record Review(long adId, String name, String status, String reason, BigDecimal budget) {}
+
+    public Review[] reviews(long id) {
+        String msg = "暂时无法查询审核记录，请稍后刷新。";
+        try {
+            var req = request("/api/advertiser/ads/reviews?productId=" + id).GET().build();
+            var res = client.send(req, HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() != 200) throw new IllegalStateException(msg);
+            var rows = json.readValue(res.body(), Review[].class);
+            if (rows == null) throw new IllegalStateException(msg);
+            for (var row : rows) {
+                if (row == null || row.adId() <= 0 || row.name() == null || row.status() == null
+                        || row.budget() == null) throw new IllegalStateException(msg);
+            }
+            return rows;
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(msg, ex);
+        } catch (java.io.IOException | tools.jackson.core.JacksonException ex) {
+            throw new IllegalStateException(msg, ex);
+        }
+    }
 
     public Receipt submit(Draft draft) {
         try {

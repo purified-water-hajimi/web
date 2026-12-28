@@ -36,6 +36,12 @@ public class AdApi {
     record Draft(String name, String creativeUrl, String budgetAmount, String category,
                  Long productId, UUID requestId) {}
 
+    @GetMapping("/reviews")
+    List<AdvertiserAdService.Review> reviews(@AuthenticationPrincipal LoginUser user,
+                                            @RequestParam long productId) {
+        return ads.reviews(user.getMemberId(), productId);
+    }
+
     @GetMapping("/categories")
     List<String> categories() {
         return Category.TARGETS;
