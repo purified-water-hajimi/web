@@ -56,6 +56,72 @@ class MemberMvcTest {
     }
 
     @Test
+    void createsMember() throws Exception {
+        String login = "new-" + UUID.randomUUID();
+        String pwd = UUID.randomUUID().toString();
+        var req = write(LIST).content("""
+                {"name":"新商店","type":"ADVERTISER","login":"%s","password":"%s","role":"ADMIN"}
+                """.formatted(login, pwd));
+        mvc.perform(req.headers(admin)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("新商店"))
+                .andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(content().string(not(containsString(pwd))));
+        var auth = LoginFixture.basic(login, pwd);
+        mvc.perform(get(ADS).headers(auth)).andExpect(status().isOk());
+        mvc.perform(get(LIST).headers(auth)).andExpect(status().isForbidden());
+        assertTrue(jdbc.queryForObject("""
+                SELECT COUNT(*)=1 FROM platform_users u JOIN platform_members m ON u.member_id=m.id
+                WHERE u.username=? AND u.password_hash<>? AND m.name='新商店' AND u.role_code='ADVERTISER'
+                """, Boolean.class, login, pwd));
+    }
+
+    @Test
+    void addsStaff() throws Exception {
+        String login = "staff-" + UUID.randomUUID();
+        String pwd = UUID.randomUUID().toString();
+        mvc.perform(write(LIST + "/" + media + "/accounts").headers(admin).content("""
+                {"login":"%s","password":"%s","type":"ADVERTISER"}
+                """.formatted(login, pwd))).andExpect(status().isCreated());
+        var auth = LoginFixture.basic(login, pwd);
+        mvc.perform(get("/api/publisher/slots").headers(auth)).andExpect(status().isOk());
+        mvc.perform(get(ADS).headers(auth)).andExpect(status().isForbidden());
+        mvc.perform(change(media, "disable").headers(admin)).andExpect(status().isOk());
+        mvc.perform(get("/api/publisher/slots").headers(auth)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void guardsCreate() throws Exception {
+        for (String path : new String[]{LIST, LIST + "/" + shop + "/accounts"}) {
+            mvc.perform(write(path).content("{}")).andExpect(status().isUnauthorized());
+            mvc.perform(write(path).headers(staff).content("{}")).andExpect(status().isForbidden());
+            mvc.perform(post(path).headers(admin).contentType("application/json").content("{}"))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    void rejectsStaff() throws Exception {
+        mvc.perform(change(media, "disable").headers(admin)).andExpect(status().isOk());
+        mvc.perform(write(LIST + "/" + media + "/accounts").headers(admin).content("{}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("请先启用会员"));
+        mvc.perform(write(LIST + "/-1/accounts").headers(admin).content("{}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void rejectsFields() throws Exception {
+        String pwd = UUID.randomUUID().toString();
+        var body = """
+                {"name":"会员","type":"PUBLISHER","login":"staff-1","password":"%s"}
+                """.formatted(pwd);
+        for (var bad : new String[]{body.replace("会员", " "), body.replace("PUBLISHER", "ADMIN"),
+                body.replace("staff-1", "no spaces"), body.replace(pwd, "short"),
+                body.replace(pwd, "字".repeat(25))}) {
+            mvc.perform(write(LIST).headers(admin).content(bad)).andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void listsBothTypes() throws Exception {
         mvc.perform(get(LIST).headers(admin))
                 .andExpect(status().isOk())
@@ -188,10 +254,14 @@ class MemberMvcTest {
     }
 
     private MockHttpServletRequestBuilder change(long id, String action) throws Exception {
+        return write(LIST + "/" + id + "/" + action);
+    }
+
+    private MockHttpServletRequestBuilder write(String path) throws Exception {
         var page = mvc.perform(get("/api/session").headers(admin).session(session))
                 .andExpect(status().isOk()).andReturn();
         var csrf = (CsrfToken) page.getRequest().getAttribute(CsrfToken.class.getName());
-        return post(LIST + "/" + id + "/" + action).session(session)
+        return post(path).session(session).contentType("application/json")
                 .header(csrf.getHeaderName(), csrf.getToken());
     }
 }

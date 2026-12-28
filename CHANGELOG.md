@@ -2,10 +2,19 @@
 
 ## 12.28
 
+- 合并 PR #13，在主分支 a7f49a2 完成四站联测。运行 `check-feed.ps1 -Browser -Offline`，使用四个临时 MySQL 库，Java 测试 160 项、Chrome 流程 7 个全部通过。
+  - `platform.spec.js` 验证访客 A 看鞋、B 看衣服后，两家媒体分别展示匹配的广告。新闻站衣服广告一次曝光和一次点击扣费 0.11 元，图文站点赞不计广告点击。
+  - 核对 `SlotApi`、`BillApi` 和 `DeliveryTest`，确认按登录媒体隔离汇总，跨媒体上报返回 403。尚无按指定媒体查询账单并验证越权返回 403 的接口。详见[四站验收记录](docs/知识点/23-四站验收.md)。
+
 - 新增电商后台修改被拒广告并重新提交。商家在审核记录中查看原因，修改原图地址和预算，沿用原编号回到待审核，旧拒绝原因清空。
   - 电商 `Seller.vue` 复用素材预检与广告表单。`AdApi.java`、`AdService.java` 和 `PlatformClient.java` 通过登录会话、MyBatis、CSRF 令牌和 HTTP 校验商品归属、上架状态、预算及平台回执。
   - 平台 `AdRepository.java` 增加素材地址投影。`AdApi.java`、`AdvertiserAdService.java` 和 `SourceRepo.java` 校验商品与广告的关联，复用原有带商家编号和被拒状态的条件更新。重复提交返回 409，不新增广告。
   - 先写关联、重提和重复请求测试，补测非法输入、跨店和下架。新增 3 个 Java 用例并扩展浏览器流程。隔离库电商 14 项、平台 136 项、Chrome 7 个流程全部通过，使用测试图片，未复跑媒体站。见[电商重新提交与答辩](docs/知识点/22-电商重新提交.md)。
+
+- 新增管理员创建电商或媒体会员、同时分配首个账号，以及给已有启用会员追加员工的功能。
+  - `Members.vue` 和 `MemberApi.java` 提供两种操作。后台根据会员类型分配角色，账号全平台唯一，未登录、无权限和缺少 CSRF 令牌分别校验。
+  - `MemberService.java`、`PlatformMember.java`、`MemberRepo.java` 和 `UserRepository.java` 复用现有表结构。Spring 事务保证账号冲突时撤销新会员，PasswordEncoder 计算密码哈希。
+  - 先写新建、员工登录和重复账号回滚样例，再补权限及非法输入。平台新增 5 项 MockMvc 测试及 1 个浏览器流程，平台 Java 141 项、Chrome 6 个流程全部通过，未重跑其余三站。见[会员管理答辩](docs/知识点/09-会员管理.md)。
 
 - 新增电商后台按商品查询广告审核记录。商家可以核对每条广告的编号、名称、预算、审核状态和拒绝原因。下架商品仍可查，刷新失败时提示重试。
   - 电商 `Seller.vue`、`AdApi.java`、`AdService.java` 和 `PlatformClient.java` 通过登录会话、MyBatis 商品归属检查和 HTTP GET 按需查询。平台故障返回 502，成功但无记录返回空数组。
