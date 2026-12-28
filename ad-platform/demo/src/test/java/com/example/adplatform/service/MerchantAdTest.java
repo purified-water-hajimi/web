@@ -33,6 +33,23 @@ class MerchantAdTest {
     private JdbcTemplate jdbc;
 
     @Test
+    void checksProduct() {
+        var key = java.util.UUID.randomUUID();
+        var ad = adSvc.submitProduct(1L, key, 77, "上新", IMG, BUDGET, "篮球");
+        long id = ad.adId();
+        assertEquals(1, ads.rejectPendingAd(id, "换图"));
+        assertEquals(IMG, adSvc.reviews(1L, 77).getFirst().imgUrl());
+        long count = ads.count();
+        assertFalse(adSvc.resubmitAd(1L, id, 78L, IMG, BigDecimal.ONE));
+        assertFalse(adSvc.resubmitAd(2L, id, 77L, IMG, BigDecimal.ONE));
+        assertEquals("换图", read(id).reason());
+        assertTrue(adSvc.resubmitAd(1L, id, 77L, IMG, BUDGET));
+        assertFalse(adSvc.resubmitAd(1L, id, 77L, IMG, BigDecimal.ONE));
+        assertEquals(count, ads.count());
+        assertEquals(new Snapshot("上新", "PENDING", null, IMG, BUDGET), read(id));
+    }
+
+    @Test
     void scopesReviews() {
         var key = java.util.UUID.randomUUID();
         long id = 87654321L;

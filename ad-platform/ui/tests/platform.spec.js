@@ -46,7 +46,7 @@ if (process.env.SHOP_TEST_URL) {
         await expect(row).toContainText('在售')
         await store.reload()
         await expect(store.getByText('巴旦木试吃装')).toBeVisible()
-        await page.route(image, route => route.fulfill({
+        await page.route(image + '*', route => route.fulfill({
             contentType: 'image/svg+xml',
             body: '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30"><rect width="60" height="30"/></svg>'
         }))
@@ -72,6 +72,23 @@ if (process.env.SHOP_TEST_URL) {
         await panel.getByText('刷新结果').click()
         await expect(panel).toContainText('已拒绝')
         await expect(panel).toContainText('请展示包装背面')
+        const original = await panel.locator('.record strong').innerText()
+        await panel.getByText('修改并重新提交').click()
+        await expect(page.getByLabel('素材地址')).toHaveValue(image)
+        await expect(page.getByLabel('广告预算')).toHaveValue('30.5')
+        await page.getByLabel('素材地址').fill(image + '?v=2')
+        await page.getByLabel('广告预算').fill('45.25')
+        await page.getByRole('button', { name: '重新提交审核' }).click()
+        await expect(page.getByRole('status')).toContainText('待审核')
+        await row.getByText('审核记录').click()
+        await expect(panel.locator('.record')).toHaveCount(1)
+        await expect(panel.locator('.record strong')).toHaveText(original)
+        await expect(panel).toContainText('待审核')
+        await expect(panel).toContainText('45.25')
+        await expect(panel).not.toContainText('请展示包装背面')
+        await expect(panel.getByText('修改并重新提交')).toHaveCount(0)
+        await review.reload()
+        await expect(submitted.locator('img')).toHaveAttribute('src', image + '?v=2')
         await panel.getByText('关闭').click()
         await review.close()
         await page.getByText('退出登录').click()

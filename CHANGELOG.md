@@ -2,6 +2,11 @@
 
 ## 12.28
 
+- 新增电商后台修改被拒广告并重新提交。商家在审核记录中查看原因，修改原图地址和预算，沿用原编号回到待审核，旧拒绝原因清空。
+  - 电商 `Seller.vue` 复用素材预检与广告表单。`AdApi.java`、`AdService.java` 和 `PlatformClient.java` 通过登录会话、MyBatis、CSRF 令牌和 HTTP 校验商品归属、上架状态、预算及平台回执。
+  - 平台 `AdRepository.java` 增加素材地址投影。`AdApi.java`、`AdvertiserAdService.java` 和 `SourceRepo.java` 校验商品与广告的关联，复用原有带商家编号和被拒状态的条件更新。重复提交返回 409，不新增广告。
+  - 先写关联、重提和重复请求测试，补测非法输入、跨店和下架。新增 3 个 Java 用例并扩展浏览器流程。隔离库电商 14 项、平台 136 项、Chrome 7 个流程全部通过，使用测试图片，未复跑媒体站。见[电商重新提交与答辩](docs/知识点/22-电商重新提交.md)。
+
 - 新增电商后台按商品查询广告审核记录。商家可以核对每条广告的编号、名称、预算、审核状态和拒绝原因。下架商品仍可查，刷新失败时提示重试。
   - 电商 `Seller.vue`、`AdApi.java`、`AdService.java` 和 `PlatformClient.java` 通过登录会话、MyBatis 商品归属检查和 HTTP GET 按需查询。平台故障返回 502，成功但无记录返回空数组。
   - 平台 `SecurityConfig.java`、`AdApi.java`、`AdvertiserAdService.java` 和 `AdRepository.java` 限定投放商角色，按会员和商品编号关联两张平台表。无需跨库访问或同步状态副本。

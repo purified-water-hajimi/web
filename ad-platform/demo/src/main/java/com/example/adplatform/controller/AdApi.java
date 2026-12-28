@@ -79,7 +79,7 @@ public class AdApi {
                                @PathVariable long id, @RequestBody Draft form) {
         long owner = user.getMemberId();
         checkOwner(owner, id);
-        if (!ads.resubmitAd(owner, id, form.creativeUrl(), budget(form.budgetAmount()))) {
+        if (!ads.resubmitAd(owner, id, form.productId(), form.creativeUrl(), budget(form.budgetAmount()))) {
             throw conflict();
         }
         return Map.of("savedId", id);

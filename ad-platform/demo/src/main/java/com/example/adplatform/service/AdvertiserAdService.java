@@ -35,14 +35,14 @@ public class AdvertiserAdService {
         this.adRepo = adRepo;
     }
 
-    public record Review(long adId, String name, AdStatus status, String reason, BigDecimal budget) {}
+    public record Review(long adId, String name, AdStatus status, String reason, BigDecimal budget, String imgUrl) {}
 
     public List<Review> reviews(long owner, long productId) {
         if (productId <= 0) throw new IllegalArgumentException("商品编号无效");
         return adRepo.byProduct(owner, productId).stream().map(row -> {
             var status = AdStatus.valueOf(row.getStatus());
             String reason = status == AdStatus.REJECTED ? row.getReason() : null;
-            return new Review(row.getId(), row.getName(), status, reason, row.getBudget());
+            return new Review(row.getId(), row.getName(), status, reason, row.getBudget(), row.getImgUrl());
         }).toList();
     }
 
@@ -117,6 +117,11 @@ public class AdvertiserAdService {
 
     public boolean ownsAd(long merchantId, long adId) {
         return adRepo.existsByIdAndMerchantId(adId, merchantId);
+    }
+
+    public boolean resubmitAd(long owner, long id, Long product, String url, BigDecimal budget) {
+        if (product != null && !sources.linked(owner, product, id)) return false;
+        return resubmitAd(owner, id, url, budget);
     }
 
     public boolean resubmitAd(long merchantId, long adId, String imgUrl, BigDecimal budget) {

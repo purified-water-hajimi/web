@@ -24,6 +24,13 @@ public class SourceRepo {
                 """, (rs, i) -> new Link(rs.getLong(1), rs.getObject(2, Long.class)), owner, key);
     }
 
+    public boolean linked(long owner, long product, long ad) {
+        return db.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM ad_sources
+                WHERE merchant_id=? AND product_id=? AND ad_id=?)
+                """, Boolean.class, owner, product, ad);
+    }
+
     public void bind(long owner, String key, long id) {
         if (db.update("UPDATE ad_sources SET ad_id=? WHERE merchant_id=? AND request_id=? AND ad_id IS NULL",
                 id, owner, key) != 1) throw new IllegalStateException("广告关联失败");

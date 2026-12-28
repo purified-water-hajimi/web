@@ -37,9 +37,11 @@ async function reviews(product) {
     rows.value = data
 }
 
-function advertise(item) {
+function advertise(item, ad) {
     error.value = notice.value = preview.value = ''
-    promo.value = { item, url: '', budget: '', key: crypto.randomUUID() }
+    if (ad) panel.value.close()
+    promo.value = { item, ad, url: ad?.imgUrl ?? '', budget: ad?.budget ?? '',
+        key: ad ? undefined : crypto.randomUUID() }
     form.value.showModal()
 }
 
@@ -56,14 +58,15 @@ function checkImage(url) {
 }
 
 async function submitAd() {
-    const ad = promo.value
-    if (!/^https?:\/\//i.test(ad.url)) throw new Error('请填写 HTTP 或 HTTPS 图片地址。')
-    await checkImage(ad.url)
-    preview.value = ad.url
-    const result = await post('products/' + ad.item.id + '/ads', {
-        requestId: ad.key, creativeUrl: ad.url, budgetAmount: String(ad.budget)
+    const { ad, item, url, budget, key } = promo.value
+    if (!/^https?:\/\//i.test(url)) throw new Error('请填写 HTTP 或 HTTPS 图片地址。')
+    await checkImage(url)
+    preview.value = url
+    const path = 'products/' + item.id + '/ads'
+    const result = await post(ad ? path + '/' + ad.adId + '/resubmit' : path, {
+        requestId: key, creativeUrl: url, budgetAmount: String(budget)
     })
-    notice.value = ad.item.name + ' · 广告 #' + result.adId + ' · ' + labels[result.status]
+    notice.value = item.name + ' · 广告 #' + result.adId + ' · ' + labels[result.status]
     form.value.close()
     promo.value = null
 }
@@ -111,9 +114,10 @@ async function post(path, data) {
         throw new Error(path === 'login' ? '账号或密码错误，请重新输入。' : '登录状态已变化，请重试。')
     }
     if (res.status === 404) throw new Error('找不到该商品，请刷新。')
-    if (path.endsWith('/ads')) {
+    const retry = path.endsWith('/resubmit')
+    if (path.endsWith('/ads') || retry) {
         const result = await res.json().catch(() => null)
-        if (res.status !== 201 || !result?.adId) {
+        if (res.status !== (retry ? 200 : 201) || !result?.adId) {
             throw new Error(result?.message || '未确认平台结果，请保留当前表单重试。')
         }
         return result
@@ -209,14 +213,17 @@ onMounted(() => run(init))
                 <strong>#{{ ad.adId }} · {{ ad.name }}</strong>
                 <small>广告预算 ¥{{ Number(ad.budget).toFixed(2) }}</small>
                 <p v-if="ad.status === 'REJECTED'">拒绝原因：{{ ad.reason || '未填写' }}</p>
+                <button v-if="ad.status === 'REJECTED'" :disabled="busy || !item.listed"
+                        @click="advertise(item, ad)">{{ item.listed ? '修改并重新提交' : '请先上架商品' }}</button>
             </div>
             <button class="primary" :disabled="busy" @click="run(() => reviews(item))">刷新结果</button>
             <button :disabled="busy" @click="error = ''; panel.close()">关闭</button>
         </dialog>
-        <dialog ref="form" aria-label="创建商品广告" @cancel="busy && $event.preventDefault()" @close="promo = null; error = ''">
+        <dialog ref="form" aria-labelledby="ad-title" @cancel="busy && $event.preventDefault()" @close="promo = null; error = ''">
             <form v-if="promo" @submit.prevent="run(submitAd)">
-                <h2>创建商品广告</h2>
-                <strong>{{ promo.item.name }}</strong>
+                <h2 id="ad-title">{{ promo.ad ? '修改广告 #' + promo.ad.adId : '创建商品广告' }}</h2>
+                <strong>{{ promo.ad?.name ?? promo.item.name }}</strong>
+                <p v-if="promo.ad">拒绝原因：{{ promo.ad.reason || '未填写' }}</p>
                 <small>商品 #{{ promo.item.id }} · {{ promo.item.category }}</small>
                 <fieldset :disabled="busy">
                     <label>素材地址<input v-model.trim="promo.url" type="url" required maxlength="500"
@@ -225,7 +232,7 @@ onMounted(() => run(init))
                     <label>广告预算（元）<input v-model="promo.budget" type="number" required
                         min="0.01" max="9999999999.99" step="0.01" placeholder="例如 30.50"></label>
                     <p v-if="error" role="alert">{{ error }}</p>
-                    <button class="primary">{{ busy ? '正在提交…' : '提交平台审核' }}</button>
+                    <button class="primary">{{ busy ? '正在提交…' : promo.ad ? '重新提交审核' : '提交平台审核' }}</button>
                     <button type="button" @click="form.close()">取消</button>
                 </fieldset>
             </form>

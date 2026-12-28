@@ -19,11 +19,13 @@ public interface AdRepository extends JpaRepository<Ad, Long> {
         String getName();
         String getStatus();
         String getReason();
+        String getImgUrl();
         BigDecimal getBudget();
     }
 
     @Query(value = """
-            SELECT a.id, a.name, a.status, a.rejection_reason AS reason, a.budget_amount AS budget
+            SELECT a.id, a.name, a.status, a.rejection_reason AS reason, a.budget_amount AS budget,
+                   a.creative_url AS imgUrl
             FROM ad_sources s
             JOIN ads a ON a.id=s.ad_id AND a.merchant_id=s.merchant_id
             WHERE s.merchant_id=?1 AND s.product_id=?2

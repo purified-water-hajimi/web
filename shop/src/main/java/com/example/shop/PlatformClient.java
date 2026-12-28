@@ -53,7 +53,28 @@ public class PlatformClient {
     public record Draft(UUID requestId, long productId, String name, String category,
                         String creativeUrl, String budgetAmount) {}
     public record Receipt(long adId, String status, String message) {}
-    public record Review(long adId, String name, String status, String reason, BigDecimal budget) {}
+    public record Review(long adId, String name, String status, String reason, BigDecimal budget, String imgUrl) {}
+    public record Edit(long productId, String creativeUrl, String budgetAmount) {}
+    record Saved(long savedId) {}
+
+    public boolean resubmit(long id, Edit edit) {
+        String msg = "无法确认重新提交结果，请先刷新审核记录。";
+        try {
+            var res = post("/api/advertiser/ads/" + id + "/resubmit", edit);
+            if (res.statusCode() == 409) return false;
+            if (res.statusCode() == 400) throw new IllegalArgumentException("请检查素材和预算");
+            if (res.statusCode() == 200) {
+                var saved = json.readValue(res.body(), Saved.class);
+                if (saved != null && saved.savedId() == id) return true;
+            }
+            throw new IllegalStateException(msg);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(msg, ex);
+        } catch (java.io.IOException | tools.jackson.core.JacksonException ex) {
+            throw new IllegalStateException(msg, ex);
+        }
+    }
 
     public Review[] reviews(long id) {
         String msg = "暂时无法查询审核记录，请稍后刷新。";

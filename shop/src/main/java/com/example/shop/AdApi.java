@@ -21,6 +21,16 @@ public class AdApi {
         return ads.reviews(user.getName(), id);
     }
 
+    @PostMapping("/seller/products/{id}/ads/{adId}/resubmit")
+    ResponseEntity<?> resubmit(Principal user, @PathVariable long id, @PathVariable long adId,
+                               @RequestBody AdService.Form form) {
+        if (!ads.resubmit(user.getName(), id, adId, form)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "广告状态或归属已变化，请重新查看审核记录。"));
+        }
+        return ResponseEntity.ok(new PlatformClient.Receipt(adId, "PENDING", "已重新提交"));
+    }
+
     @PostMapping("/seller/products/{id}/ads")
     @ResponseStatus(HttpStatus.CREATED)
     PlatformClient.Receipt submit(Principal user, @PathVariable long id, @RequestBody AdService.Form form) {
