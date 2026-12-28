@@ -11,6 +11,41 @@ const busy = ref(false)
 const error = ref('')
 const notice = ref('')
 const draft = ref({})
+const promo = ref(null)
+const preview = ref('')
+const form = ref(null)
+
+function advertise(item) {
+    error.value = notice.value = preview.value = ''
+    promo.value = { item, url: '', budget: '', key: crypto.randomUUID() }
+    form.value.showModal()
+}
+
+function checkImage(url) {
+    return new Promise((resolve, reject) => {
+        const img = new Image()
+        const fail = () => reject(new Error('素材图片无法加载，请更换图片地址。'))
+        const timer = setTimeout(fail, 7000)
+        img.onload = () => { clearTimeout(timer); resolve() }
+        img.onerror = () => { clearTimeout(timer); fail() }
+        img.referrerPolicy = 'no-referrer'
+        img.src = url
+    })
+}
+
+async function submitAd() {
+    const ad = promo.value
+    if (!/^https?:\/\//i.test(ad.url)) throw new Error('请填写 HTTP 或 HTTPS 图片地址。')
+    await checkImage(ad.url)
+    preview.value = ad.url
+    const result = await post('products/' + ad.item.id + '/ads', {
+        requestId: ad.key, creativeUrl: ad.url, budgetAmount: String(ad.budget)
+    })
+    const labels = { PENDING: '待审核', APPROVED: '已通过', REJECTED: '已拒绝' }
+    notice.value = ad.item.name + ' · 广告 #' + result.adId + ' · ' + labels[result.status]
+    form.value.close()
+    promo.value = null
+}
 
 async function refresh() {
     const res = await fetch('/seller/session')
@@ -55,6 +90,13 @@ async function post(path, data) {
         throw new Error(path === 'login' ? '账号或密码错误，请重新输入。' : '登录状态已变化，请重试。')
     }
     if (res.status === 404) throw new Error('找不到该商品，请刷新。')
+    if (path.endsWith('/ads')) {
+        const result = await res.json().catch(() => null)
+        if (res.status !== 201 || !result?.adId) {
+            throw new Error(result?.message || '未确认平台结果，请保留当前表单重试。')
+        }
+        return result
+    }
     if (!res.ok) throw new Error('保存失败，请检查名称、类目和价格。')
 }
 
@@ -99,7 +141,7 @@ onMounted(() => run(init))
         <header><b>日日选物</b><a href="/">返回商城</a>
             <button v-if="session?.login" :disabled="busy" @click="run(logout)">退出登录</button>
         </header>
-        <p v-if="error" role="alert">{{ error }}</p>
+        <p v-if="error && !promo" role="alert">{{ error }}</p>
         <p v-if="notice" role="status">{{ notice }}</p>
         <form v-if="session && !session.login" class="login" @submit.prevent="run(signIn)">
             <h1>商家登录</h1>
@@ -128,15 +170,36 @@ onMounted(() => run(init))
                         <div><strong>{{ p.name }}</strong><small>{{ p.category }} · ¥{{ p.price.toFixed(2) }}</small></div>
                         <span :class="{ off: !p.listed }">{{ p.listed ? '在售' : '已下架' }}</span>
                         <button :disabled="busy" @click="edit(p)">编辑</button>
+                        <button :disabled="busy || !p.listed" @click="advertise(p)">创建广告</button>
                         <button :disabled="busy" @click="run(() => toggle(p))">{{ p.listed ? '下架' : '上架' }}</button>
                     </li>
                 </ul>
             </div>
         </template>
+        <dialog ref="form" aria-label="创建商品广告" @cancel="busy && $event.preventDefault()" @close="promo = null; error = ''">
+            <form v-if="promo" @submit.prevent="run(submitAd)">
+                <h2>创建商品广告</h2>
+                <strong>{{ promo.item.name }}</strong>
+                <small>商品 #{{ promo.item.id }} · {{ promo.item.category }}</small>
+                <fieldset :disabled="busy">
+                    <label>素材地址<input v-model.trim="promo.url" type="url" required maxlength="500"
+                        placeholder="https://example.org/ad.jpg" @input="preview = ''"></label>
+                    <img v-if="preview" :src="preview" alt="素材预览" referrerpolicy="no-referrer">
+                    <label>广告预算（元）<input v-model="promo.budget" type="number" required
+                        min="0.01" max="9999999999.99" step="0.01" placeholder="例如 30.50"></label>
+                    <p v-if="error" role="alert">{{ error }}</p>
+                    <button class="primary">{{ busy ? '正在提交…' : '提交平台审核' }}</button>
+                    <button type="button" @click="form.close()">取消</button>
+                </fieldset>
+            </form>
+        </dialog>
     </div>
 </template>
 
 <style scoped>
+dialog { width:min(420px,90vw); padding:0; border:none; border-radius:16px; color:inherit; overflow-wrap:anywhere }
+dialog::backdrop { background:#102d27aa }
+dialog img { max-width:100%; max-height:160px }
 .seller { max-width:1080px; margin:auto; width:92%; padding-bottom:36px }
 header { width:100%; gap:16px; flex-wrap:wrap; margin-bottom:30px }
 a { margin-left:auto; color:#28594b }

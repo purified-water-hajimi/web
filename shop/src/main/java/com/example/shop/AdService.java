@@ -1,0 +1,51 @@
+package com.example.shop;
+
+import java.math.BigDecimal;
+import java.net.URI;
+import java.util.NoSuchElementException;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+@Service
+public class AdService {
+    private final SellerMapper sellers;
+    private final PlatformClient platform;
+    private final String seller;
+
+    public AdService(SellerMapper sellers, PlatformClient platform, @Value("${shop.seller:seller}") String seller) {
+        this.sellers = sellers;
+        this.platform = platform;
+        this.seller = seller;
+    }
+
+    public record Form(UUID requestId, String creativeUrl, String budgetAmount) {}
+
+    public PlatformClient.Receipt submit(String owner, long id, Form form) {
+        var product = sellers.owned(owner, id);
+        if (product == null) throw new NoSuchElementException();
+        if (!seller.equals(owner)) throw new IllegalArgumentException("该店铺尚未绑定广告平台账号");
+        if (!product.listed()) throw new IllegalArgumentException("请先上架该商品");
+        if (form.requestId() == null) throw new IllegalArgumentException("缺少提交编号");
+        String url = form.creativeUrl() == null ? "" : form.creativeUrl().strip();
+        if (!valid(url)) throw new IllegalArgumentException("请填写有效的 HTTP 或 HTTPS 图片地址");
+        String raw = form.budgetAmount() == null ? "" : form.budgetAmount().strip();
+        if (!raw.matches("[0-9]{1,10}([.][0-9]{1,2})?") || new BigDecimal(raw).signum() <= 0) {
+            throw new IllegalArgumentException("预算必须大于零，整数最多 10 位，小数最多 2 位");
+        }
+        return platform.submit(new PlatformClient.Draft(form.requestId(), id, product.name(),
+                product.category(), url, raw));
+    }
+
+    private boolean valid(String url) {
+        if (url.length() > 500) return false;
+        try {
+            var uri = URI.create(url);
+            return uri.getHost() != null && uri.getUserInfo() == null && uri.getPort() <= 65535
+                    && ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()));
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+}

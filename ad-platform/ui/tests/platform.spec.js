@@ -19,6 +19,7 @@ const merchant = browser => open(browser, 'merchant', process.env.AD_INIT_FIRST)
 
 if (process.env.SHOP_TEST_URL) {
     test('商家登录、商品增改、上下架及退出', async ({ browser }) => {
+        test.setTimeout(60000)
         const page = await browser.newPage()
         const base = 'http://127.0.0.1:18653/'
         await page.goto(base + 'seller')
@@ -36,6 +37,7 @@ if (process.env.SHOP_TEST_URL) {
         await expect(row).toContainText('9.90')
         await row.getByRole('button', { name: '下架' }).click()
         await expect(row).toContainText('已下架')
+        await expect(row.getByText('创建广告')).toBeDisabled()
         const store = await browser.newPage()
         await store.goto(base)
         await expect(store.getByText('轻量网面跑鞋')).toBeVisible()
@@ -44,6 +46,23 @@ if (process.env.SHOP_TEST_URL) {
         await expect(row).toContainText('在售')
         await store.reload()
         await expect(store.getByText('巴旦木试吃装')).toBeVisible()
+        await page.route(image, route => route.fulfill({
+            contentType: 'image/svg+xml',
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30"><rect width="60" height="30"/></svg>'
+        }))
+        await row.getByText('创建广告').click()
+        await page.getByLabel('素材地址').fill(image)
+        await page.getByLabel('广告预算').fill('30.50')
+        await page.getByRole('button', { name: '提交平台审核' }).click()
+        await expect(page.getByRole('status')).toContainText('待审核')
+        const review = await admin(browser)
+        await review.goto(pending)
+        const submitted = review.getByRole('row').filter({ hasText: '巴旦木试吃装' })
+        await expect(submitted).toHaveCount(1)
+        await expect(submitted).toContainText('坚果')
+        await expect(submitted).toContainText('30.50')
+        await expect(submitted.locator('img')).toHaveAttribute('src', image)
+        await review.close()
         await page.getByText('退出登录').click()
         await expect(page.getByLabel('密码')).toBeVisible()
         await store.close()

@@ -17,6 +17,9 @@ public interface SellerMapper {
     @Select("SELECT id,name,category,price,listed FROM products WHERE owner=#{owner} ORDER BY id DESC")
     List<Row> list(String owner);
 
+    @Select("SELECT id,name,category,price,listed FROM products WHERE owner=#{owner} AND id=#{id}")
+    Row owned(@Param("owner") String owner, @Param("id") long id);
+
     @Insert("""
             INSERT INTO products(owner,name,category,price)
             VALUES (#{owner},#{item.name},#{item.category},#{item.price})

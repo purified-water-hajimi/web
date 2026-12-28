@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -31,7 +32,7 @@ class SellerTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate db;
     @Autowired PasswordEncoder encoder;
-    @MockitoBean ViewClient client;
+    @MockitoBean PlatformClient client;
     MockHttpSession session = new MockHttpSession();
 
     MockHttpServletRequestBuilder write(String path) throws Exception {
@@ -45,6 +46,45 @@ class SellerTest {
         db.update("INSERT INTO sellers(login,pass_hash) VALUES (?,?)", "tester", encoder.encode(pwd));
         mvc.perform(write("/seller/login").param("username", "tester").param("password", pwd))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void validatesAds() throws Exception {
+        String pwd = UUID.randomUUID().toString();
+        db.update("UPDATE sellers SET pass_hash=? WHERE login='seller'", encoder.encode(pwd));
+        mvc.perform(write("/seller/login").param("username", "seller").param("password", pwd))
+                .andExpect(status().isNoContent());
+        var key = UUID.randomUUID();
+        String path = PATH + "/1/ads";
+        String body = """
+                {"requestId":"%s","budgetAmount":"30","creativeUrl":"https://example.org/a.png",
+                 "category":"衣服","name":"伪造名称","merchantId":2}
+                """.formatted(key);
+        for (var bad : new String[]{body.replace("https:", "file:"), body.replace("\"30\"", "\"-1\"")}) {
+            mvc.perform(write(path).contentType("application/json").content(bad)).andExpect(status().isBadRequest());
+        }
+        mvc.perform(write(PATH + "/1/hide")).andExpect(status().isNoContent());
+        mvc.perform(write(path).contentType("application/json").content(body)).andExpect(status().isBadRequest());
+        verifyNoInteractions(client);
+        mvc.perform(write(PATH + "/1/show")).andExpect(status().isNoContent());
+        var draft = new PlatformClient.Draft(key, 1L, "轻量网面跑鞋", "运动鞋", "https://example.org/a.png", "30");
+        when(client.submit(draft)).thenThrow(new IllegalStateException("未确认平台结果"))
+                .thenReturn(new PlatformClient.Receipt(42L, "PENDING", "广告已提交"));
+        mvc.perform(write(path).contentType("application/json").content(body)).andExpect(status().isBadGateway());
+        mvc.perform(write(path).contentType("application/json").content(body))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.adId").value(42))
+                .andExpect(jsonPath("$.status").value("PENDING"));
+    }
+
+    @Test
+    void blocksForeignAd() throws Exception {
+        login();
+        mvc.perform(write(PATH + "/1/ads").contentType("application/json")
+                .content("""
+                        {"requestId":"c832b031-6dc0-4edf-8527-37efa6ea0e32",
+                         "creativeUrl":"https://example.org/a.png","budgetAmount":"30"}
+                        """)).andExpect(status().isNotFound());
+        verifyNoInteractions(client);
     }
 
     @Test
