@@ -6,8 +6,13 @@ const items = ref([])
 const detail = ref(null)
 const busy = ref(false)
 const error = ref('')
-const icons = ['👟', '👕', '🏀', '🥣']
-const notes = ['透气网面，轻盈贴脚，适合日常慢跑。', '柔软纯棉，宽松剪裁，适合夏季穿着。', '标准七号球，细纹表面，适合日常训练。', '独立小包装，加入温牛奶即可享用。']
+const notes = new Map([
+    ['轻量网面跑鞋', '透气网面，轻盈贴脚，适合日常慢跑。'],
+    ['纯棉圆领短袖', '柔软纯棉，宽松剪裁，适合夏季穿着。'],
+    ['室内外训练篮球', '标准七号球，细纹表面，适合日常训练。'],
+    ['原味即食燕麦', '独立小包装，加入温牛奶即可享用。']
+])
+const icons = { 运动鞋:'👟', 衣服:'👕', 篮球:'🏀', 燕麦:'🥣', 裤子:'👖', 方便面:'🍜', 坚果:'🥜', 收纳箱:'📦', 咖啡机:'☕' }
 
 onMounted(async () => {
     try {
@@ -42,6 +47,7 @@ async function open(item) {
 <template>
     <header>
         <b>日日选物</b>
+        <a href="/seller">商家后台</a>
         <label>当前访客
             <select v-model="visitor" :disabled="busy" @change="detail = null">
                 <option>demo-a</option><option>demo-b</option><option>demo-c</option><option>demo-d</option>
@@ -52,10 +58,10 @@ async function open(item) {
         <p v-if="error" role="alert">{{ error }}</p>
         <template v-if="!detail">
             <h1>日常好物</h1>
-            <p>运动、穿搭与早餐</p>
+            <p>{{ items.length }} 件在售商品</p>
             <section>
                 <button v-for="item in items" :key="item.id" :disabled="busy" @click="open(item)">
-                    <span aria-hidden="true">{{ icons[item.id - 1] }}</span>
+                    <span aria-hidden="true">{{ icons[item.category] || '📦' }}</span>
                     <small>{{ item.category }}</small>
                     <strong>{{ item.name }}</strong>
                     <em>¥ {{ item.price }}</em>
@@ -66,12 +72,12 @@ async function open(item) {
         <template v-else>
             <button class="back" @click="detail = null">‹ 全部商品</button>
             <article>
-                <span aria-hidden="true">{{ icons[detail.product.id - 1] }}</span>
+                <span aria-hidden="true">{{ icons[detail.product.category] || '📦' }}</span>
                 <div>
                     <small>{{ detail.product.category }}</small>
                     <h1>{{ detail.product.name }}</h1>
                     <em>¥ {{ detail.product.price }}</em>
-                    <p>{{ notes[detail.product.id - 1] }}</p>
+                    <p>{{ notes.get(detail.product.name) || '商品编号 #' + detail.product.id }}</p>
                     <p role="status">{{ visitor }} · {{ detail.reported ? '浏览已上报' : '暂未确认上报，请稍后重新打开商品' }}</p>
                 </div>
             </article>
@@ -82,7 +88,9 @@ async function open(item) {
 <style>
 body { margin: 0; background: #faf9f5; color: #203c35; font: 16px/1.6 "Microsoft YaHei", sans-serif; }
 header, main { width: min(90%, 1080px); margin: auto; }
-header { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; border-bottom: 1px solid #d5dcd5; }
+header { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 22px 0; border-bottom: 1px solid #d5dcd5; }
+header a { color: inherit; }
+strong, h1 { overflow-wrap: anywhere; }
 b { font-size: 22px; letter-spacing: 3px; }
 select, button { cursor: pointer; color: inherit; font: inherit; }
 select { padding: 5px 10px; border-radius: 6px; margin-left: 6px; background: white; }
