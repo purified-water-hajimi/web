@@ -34,6 +34,18 @@ class ApiTest {
     private AdRepository ads;
 
     @Test
+    void guardsReviews() throws Exception {
+        String path = "/api/advertiser/ads/reviews";
+        mvc.perform(get(path).param("productId", "1")).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).param("productId", "1").headers(account(jdbc, "ADMIN", null)))
+                .andExpect(status().isForbidden());
+        var auth = account(jdbc, "ADVERTISER", 1L);
+        mvc.perform(get(path).param("productId", "0").headers(auth)).andExpect(status().isBadRequest());
+        mvc.perform(get(path).param("productId", "87654323").headers(auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
     void sendsToken() throws Exception {
         mvc.perform(get("/api/session").headers(account(jdbc, "ADMIN", null)))
                 .andExpect(status().isOk())

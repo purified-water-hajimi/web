@@ -36,6 +36,12 @@ public class AdApi {
     record Draft(String name, String creativeUrl, String budgetAmount, String category,
                  Long productId, UUID requestId) {}
 
+    @GetMapping("/reviews")
+    List<AdvertiserAdService.Review> reviews(@AuthenticationPrincipal LoginUser user,
+                                            @RequestParam long productId) {
+        return ads.reviews(user.getMemberId(), productId);
+    }
+
     @GetMapping("/categories")
     List<String> categories() {
         return Category.TARGETS;
@@ -73,7 +79,7 @@ public class AdApi {
                                @PathVariable long id, @RequestBody Draft form) {
         long owner = user.getMemberId();
         checkOwner(owner, id);
-        if (!ads.resubmitAd(owner, id, form.creativeUrl(), budget(form.budgetAmount()))) {
+        if (!ads.resubmitAd(owner, id, form.productId(), form.creativeUrl(), budget(form.budgetAmount()))) {
             throw conflict();
         }
         return Map.of("savedId", id);

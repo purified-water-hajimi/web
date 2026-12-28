@@ -14,10 +14,34 @@ const draft = ref({})
 const promo = ref(null)
 const preview = ref('')
 const form = ref(null)
+const labels = { PENDING: '待审核', APPROVED: '已通过', REJECTED: '已拒绝' }
+const panel = ref(null)
+const item = ref(null)
+const rows = ref([])
 
-function advertise(item) {
+async function reviews(product) {
+    item.value = product
+    rows.value = []
+    if (!panel.value.open) panel.value.showModal()
+    const res = await fetch('/seller/products/' + product.id + '/ads', { cache: 'no-store' })
+        .catch(() => null)
+    if (res?.status === 401) {
+        panel.value.close()
+        await init()
+        throw new Error('登录已过期，请重新登录。')
+    }
+    const data = await res?.json().catch(() => null)
+    if (!res?.ok || !Array.isArray(data)) {
+        throw new Error(data?.message || '暂时无法查询审核记录，请稍后刷新。')
+    }
+    rows.value = data
+}
+
+function advertise(item, ad) {
     error.value = notice.value = preview.value = ''
-    promo.value = { item, url: '', budget: '', key: crypto.randomUUID() }
+    if (ad) panel.value.close()
+    promo.value = { item, ad, url: ad?.imgUrl ?? '', budget: ad?.budget ?? '',
+        key: ad ? undefined : crypto.randomUUID() }
     form.value.showModal()
 }
 
@@ -34,15 +58,15 @@ function checkImage(url) {
 }
 
 async function submitAd() {
-    const ad = promo.value
-    if (!/^https?:\/\//i.test(ad.url)) throw new Error('请填写 HTTP 或 HTTPS 图片地址。')
-    await checkImage(ad.url)
-    preview.value = ad.url
-    const result = await post('products/' + ad.item.id + '/ads', {
-        requestId: ad.key, creativeUrl: ad.url, budgetAmount: String(ad.budget)
+    const { ad, item, url, budget, key } = promo.value
+    if (!/^https?:\/\//i.test(url)) throw new Error('请填写 HTTP 或 HTTPS 图片地址。')
+    await checkImage(url)
+    preview.value = url
+    const path = 'products/' + item.id + '/ads'
+    const result = await post(ad ? path + '/' + ad.adId + '/resubmit' : path, {
+        requestId: key, creativeUrl: url, budgetAmount: String(budget)
     })
-    const labels = { PENDING: '待审核', APPROVED: '已通过', REJECTED: '已拒绝' }
-    notice.value = ad.item.name + ' · 广告 #' + result.adId + ' · ' + labels[result.status]
+    notice.value = item.name + ' · 广告 #' + result.adId + ' · ' + labels[result.status]
     form.value.close()
     promo.value = null
 }
@@ -90,9 +114,10 @@ async function post(path, data) {
         throw new Error(path === 'login' ? '账号或密码错误，请重新输入。' : '登录状态已变化，请重试。')
     }
     if (res.status === 404) throw new Error('找不到该商品，请刷新。')
-    if (path.endsWith('/ads')) {
+    const retry = path.endsWith('/resubmit')
+    if (path.endsWith('/ads') || retry) {
         const result = await res.json().catch(() => null)
-        if (res.status !== 201 || !result?.adId) {
+        if (res.status !== (retry ? 200 : 201) || !result?.adId) {
             throw new Error(result?.message || '未确认平台结果，请保留当前表单重试。')
         }
         return result
@@ -141,7 +166,7 @@ onMounted(() => run(init))
         <header><b>日日选物</b><a href="/">返回商城</a>
             <button v-if="session?.login" :disabled="busy" @click="run(logout)">退出登录</button>
         </header>
-        <p v-if="error && !promo" role="alert">{{ error }}</p>
+        <p v-if="error && !promo && !item" role="alert">{{ error }}</p>
         <p v-if="notice" role="status">{{ notice }}</p>
         <form v-if="session && !session.login" class="login" @submit.prevent="run(signIn)">
             <h1>商家登录</h1>
@@ -171,15 +196,34 @@ onMounted(() => run(init))
                         <span :class="{ off: !p.listed }">{{ p.listed ? '在售' : '已下架' }}</span>
                         <button :disabled="busy" @click="edit(p)">编辑</button>
                         <button :disabled="busy || !p.listed" @click="advertise(p)">创建广告</button>
+                        <button :disabled="busy" @click="run(() => reviews(p))">审核记录</button>
                         <button :disabled="busy" @click="run(() => toggle(p))">{{ p.listed ? '下架' : '上架' }}</button>
                     </li>
                 </ul>
             </div>
         </template>
-        <dialog ref="form" aria-label="创建商品广告" @cancel="busy && $event.preventDefault()" @close="promo = null; error = ''">
+        <dialog ref="panel" class="reviews" aria-label="审核记录" @cancel="busy && $event.preventDefault()"
+                @close="item = null; rows = []; if (session?.login) error = ''">
+            <h2>{{ item?.name }} · 审核记录</h2>
+            <p v-if="busy" role="status">正在查询广告平台…</p>
+            <p v-else-if="error" role="alert">{{ error }}</p>
+            <p v-else-if="!rows.length">该商品暂无广告记录。</p>
+            <div v-for="ad in rows" :key="ad.adId" class="record">
+                <b :class="ad.status">{{ labels[ad.status] || '未知状态' }}</b>
+                <strong>#{{ ad.adId }} · {{ ad.name }}</strong>
+                <small>广告预算 ¥{{ Number(ad.budget).toFixed(2) }}</small>
+                <p v-if="ad.status === 'REJECTED'">拒绝原因：{{ ad.reason || '未填写' }}</p>
+                <button v-if="ad.status === 'REJECTED'" :disabled="busy || !item.listed"
+                        @click="advertise(item, ad)">{{ item.listed ? '修改并重新提交' : '请先上架商品' }}</button>
+            </div>
+            <button class="primary" :disabled="busy" @click="run(() => reviews(item))">刷新结果</button>
+            <button :disabled="busy" @click="error = ''; panel.close()">关闭</button>
+        </dialog>
+        <dialog ref="form" aria-labelledby="ad-title" @cancel="busy && $event.preventDefault()" @close="promo = null; error = ''">
             <form v-if="promo" @submit.prevent="run(submitAd)">
-                <h2>创建商品广告</h2>
-                <strong>{{ promo.item.name }}</strong>
+                <h2 id="ad-title">{{ promo.ad ? '修改广告 #' + promo.ad.adId : '创建商品广告' }}</h2>
+                <strong>{{ promo.ad?.name ?? promo.item.name }}</strong>
+                <p v-if="promo.ad">拒绝原因：{{ promo.ad.reason || '未填写' }}</p>
                 <small>商品 #{{ promo.item.id }} · {{ promo.item.category }}</small>
                 <fieldset :disabled="busy">
                     <label>素材地址<input v-model.trim="promo.url" type="url" required maxlength="500"
@@ -188,7 +232,7 @@ onMounted(() => run(init))
                     <label>广告预算（元）<input v-model="promo.budget" type="number" required
                         min="0.01" max="9999999999.99" step="0.01" placeholder="例如 30.50"></label>
                     <p v-if="error" role="alert">{{ error }}</p>
-                    <button class="primary">{{ busy ? '正在提交…' : '提交平台审核' }}</button>
+                    <button class="primary">{{ busy ? '正在提交…' : promo.ad ? '重新提交审核' : '提交平台审核' }}</button>
                     <button type="button" @click="form.close()">取消</button>
                 </fieldset>
             </form>
@@ -199,6 +243,12 @@ onMounted(() => run(init))
 <style scoped>
 dialog { width:min(420px,90vw); padding:0; border:none; border-radius:16px; color:inherit; overflow-wrap:anywhere }
 dialog::backdrop { background:#102d27aa }
+dialog.reviews { box-sizing:border-box; padding:24px }
+.record { border-top:1px solid #dde5de; padding:16px 0 }
+.record small { margin-top:6px; color:#52645e }
+.record b { float:right; margin-left:10px; color:#875613 }
+.record .APPROVED { color:#187049 }
+.record .REJECTED,.record p { color:#99382e }
 dialog img { max-width:100%; max-height:160px }
 .seller { max-width:1080px; margin:auto; width:92%; padding-bottom:36px }
 header { width:100%; gap:16px; flex-wrap:wrap; margin-bottom:30px }

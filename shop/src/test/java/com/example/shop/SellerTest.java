@@ -48,12 +48,70 @@ class SellerTest {
                 .andExpect(status().isNoContent());
     }
 
-    @Test
-    void validatesAds() throws Exception {
+    void seller() throws Exception {
         String pwd = UUID.randomUUID().toString();
         db.update("UPDATE sellers SET pass_hash=? WHERE login='seller'", encoder.encode(pwd));
         mvc.perform(write("/seller/login").param("username", "seller").param("password", pwd))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void editsAd() throws Exception {
+        seller();
+        String path = PATH + "/1/ads/42/resubmit";
+        String body = """
+                {"creativeUrl":"https://example.org/b.png","budgetAmount":"35","productId":2,"adId":7}
+                """;
+        mvc.perform(post(path).session(session).contentType("application/json").content(body))
+                .andExpect(status().isForbidden());
+        var edit = new PlatformClient.Edit(1L, "https://example.org/b.png", "35");
+        when(client.resubmit(42L, edit)).thenReturn(true, false);
+        mvc.perform(write(path).contentType("application/json").content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.adId").value(42))
+                .andExpect(jsonPath("$.status").value("PENDING"));
+        mvc.perform(write(path).contentType("application/json").content(body))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void blocksEdits() throws Exception {
+        seller();
+        String path = PATH + "/1/ads/42/resubmit";
+        String body = """
+                {"creativeUrl":"https://example.org/b.png","budgetAmount":"35"}
+                """;
+        for (var bad : new String[]{body.replace("35", "-1"), body.replace("https:", "file:")}) {
+            mvc.perform(write(path).contentType("application/json").content(bad))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(write(PATH + "/1/hide")).andExpect(status().isNoContent());
+        mvc.perform(write(path).contentType("application/json").content(body)).andExpect(status().isBadRequest());
+        verifyNoInteractions(client);
+    }
+
+    @Test
+    void guardsReviews() throws Exception {
+        String path = PATH + "/1/ads";
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        login();
+        mvc.perform(get(path).session(session)).andExpect(status().isNotFound());
+        verifyNoInteractions(client);
+    }
+
+    @Test
+    void retriesReviews() throws Exception {
+        seller();
+        mvc.perform(write(PATH + "/1/hide")).andExpect(status().isNoContent());
+        when(client.reviews(1L)).thenThrow(new IllegalStateException("查询失败"))
+                .thenReturn(new PlatformClient.Review[0]);
+        String path = PATH + "/1/ads";
+        mvc.perform(get(path).session(session)).andExpect(status().isBadGateway());
+        mvc.perform(get(path).session(session)).andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void validatesAds() throws Exception {
+        seller();
         var key = UUID.randomUUID();
         String path = PATH + "/1/ads";
         String body = """
@@ -79,6 +137,8 @@ class SellerTest {
     @Test
     void blocksForeignAd() throws Exception {
         login();
+        mvc.perform(write(PATH + "/1/ads/42/resubmit").contentType("application/json").content("{}"))
+                .andExpect(status().isNotFound());
         mvc.perform(write(PATH + "/1/ads").contentType("application/json")
                 .content("""
                         {"requestId":"c832b031-6dc0-4edf-8527-37efa6ea0e32",

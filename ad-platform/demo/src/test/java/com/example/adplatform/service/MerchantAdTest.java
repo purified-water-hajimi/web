@@ -33,6 +33,49 @@ class MerchantAdTest {
     private JdbcTemplate jdbc;
 
     @Test
+    void checksProduct() {
+        var key = java.util.UUID.randomUUID();
+        var ad = adSvc.submitProduct(1L, key, 77, "上新", IMG, BUDGET, "篮球");
+        long id = ad.adId();
+        assertEquals(1, ads.rejectPendingAd(id, "换图"));
+        assertEquals(IMG, adSvc.reviews(1L, 77).getFirst().imgUrl());
+        long count = ads.count();
+        assertFalse(adSvc.resubmitAd(1L, id, 78L, IMG, BigDecimal.ONE));
+        assertFalse(adSvc.resubmitAd(2L, id, 77L, IMG, BigDecimal.ONE));
+        assertEquals("换图", read(id).reason());
+        assertTrue(adSvc.resubmitAd(1L, id, 77L, IMG, BUDGET));
+        assertFalse(adSvc.resubmitAd(1L, id, 77L, IMG, BigDecimal.ONE));
+        assertEquals(count, ads.count());
+        assertEquals(new Snapshot("上新", "PENDING", null, IMG, BUDGET), read(id));
+    }
+
+    @Test
+    void scopesReviews() {
+        var key = java.util.UUID.randomUUID();
+        long id = 87654321L;
+        var first = adSvc.submitProduct(1L, key, id, "上新", IMG, BUDGET, "篮球");
+        adSvc.submitProduct(2L, key, id, "上新", IMG, BUDGET, "篮球");
+        adSvc.submitProduct(1L, java.util.UUID.randomUUID(), id + 1, "上新", IMG, BUDGET, "篮球");
+        var last = adSvc.submitProduct(1L, java.util.UUID.randomUUID(), id, "促销", IMG, BUDGET, "篮球");
+        var rows = adSvc.reviews(1L, id);
+        assertEquals(2, rows.size());
+        assertEquals(last.adId(), rows.getFirst().adId());
+        assertEquals(first.adId(), rows.getLast().adId());
+        assertEquals("PENDING", rows.getFirst().status().name());
+    }
+
+    @Test
+    void readsApproval() {
+        var key = java.util.UUID.randomUUID();
+        var ad = adSvc.submitProduct(1L, key, 87654322L, "上新", IMG, BUDGET, "篮球");
+        assertEquals(1, ads.approvePendingAd(ad.adId()));
+        var row = adSvc.reviews(1L, 87654322L).getFirst();
+        assertEquals("APPROVED", row.status().name());
+        assertEquals(BUDGET, row.budget());
+        org.junit.jupiter.api.Assertions.assertNull(row.reason());
+    }
+
+    @Test
     void separatesRequests() {
         var key = java.util.UUID.randomUUID();
         var a = adSvc.submitProduct(1L, key, 1, "上新", IMG, BUDGET, "篮球");
