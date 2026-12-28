@@ -7,6 +7,11 @@
   - 平台 `AdRepository.java` 增加素材地址投影。`AdApi.java`、`AdvertiserAdService.java` 和 `SourceRepo.java` 校验商品与广告的关联，复用原有带商家编号和被拒状态的条件更新。重复提交返回 409，不新增广告。
   - 先写关联、重提和重复请求测试，补测非法输入、跨店和下架。新增 3 个 Java 用例并扩展浏览器流程。隔离库电商 14 项、平台 136 项、Chrome 7 个流程全部通过，使用测试图片，未复跑媒体站。见[电商重新提交与答辩](docs/知识点/22-电商重新提交.md)。
 
+- 新增管理员创建电商或媒体会员、同时分配首个账号，以及给已有启用会员追加员工的功能。
+  - `Members.vue` 和 `MemberApi.java` 提供两种操作。后台根据会员类型分配角色，账号全平台唯一，未登录、无权限和缺少 CSRF 令牌分别校验。
+  - `MemberService.java`、`PlatformMember.java`、`MemberRepo.java` 和 `UserRepository.java` 复用现有表结构。Spring 事务保证账号冲突时撤销新会员，PasswordEncoder 计算密码哈希。
+  - 先写新建、员工登录和重复账号回滚样例，再补权限及非法输入。平台新增 5 项 MockMvc 测试及 1 个浏览器流程，平台 Java 141 项、Chrome 6 个流程全部通过，未重跑其余三站。见[会员管理答辩](docs/知识点/09-会员管理.md)。
+
 - 新增电商后台按商品查询广告审核记录。商家可以核对每条广告的编号、名称、预算、审核状态和拒绝原因。下架商品仍可查，刷新失败时提示重试。
   - 电商 `Seller.vue`、`AdApi.java`、`AdService.java` 和 `PlatformClient.java` 通过登录会话、MyBatis 商品归属检查和 HTTP GET 按需查询。平台故障返回 502，成功但无记录返回空数组。
   - 平台 `SecurityConfig.java`、`AdApi.java`、`AdvertiserAdService.java` 和 `AdRepository.java` 限定投放商角色，按会员和商品编号关联两张平台表。无需跨库访问或同步状态副本。

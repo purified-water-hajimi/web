@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
 
 const ads = '/advertiser/ads'
 const pending = '/admin/ads/pending'
@@ -141,6 +142,38 @@ test('兴趣档案按访客隔离并可修正', async ({ browser }) => {
     await expect(save).toHaveCount(0)
     await page.getByRole('button', { name: '查询' }).click()
     await expect(page.getByText('暂无档案')).toBeVisible()
+    await page.close()
+})
+
+test('新增会员、重复账号回滚、分配员工账号', async ({ browser }) => {
+    const page = await admin(browser)
+    await page.goto(members)
+    const pwd = randomUUID()
+    const form = page.getByRole('dialog')
+    async function save(login) {
+        await form.getByLabel('登录账号').fill(login)
+        await form.getByLabel('初始密码').fill(pwd)
+        await form.getByRole('button', { name: '确认创建' }).click()
+    }
+    await page.getByRole('button', { name: '新增会员' }).click()
+    await form.getByLabel('会员名称').fill('星河电商')
+    await save('shop-first')
+    const row = page.getByRole('row').filter({ hasText: '星河电商' })
+    await expect(row).toBeVisible()
+    await row.getByText('分配账号').click()
+    await save('shop-staff')
+    await expect(page.getByRole('status')).toContainText('shop-staff')
+    const staff = await open(browser, 'shop-staff', pwd)
+    await staff.goto(ads)
+    await expect(staff.getByLabel('广告名称')).toBeVisible()
+    await staff.close()
+    await page.getByRole('button', { name: '新增会员' }).click()
+    await form.getByLabel('会员名称').fill('应回滚的会员')
+    await save('SHOP-FIRST')
+    await expect(form.getByRole('alert')).toContainText('账号已存在')
+    await page.reload()
+    await expect(row).toBeVisible()
+    await expect(page.getByText('应回滚的会员')).toHaveCount(0)
     await page.close()
 })
 

@@ -1,6 +1,7 @@
 package com.example.adplatform.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.example.adplatform.entity.PlatformMember;
 import org.springframework.data.jpa.repository.Modifying;
@@ -9,6 +10,10 @@ import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 public interface MemberRepo extends Repository<PlatformMember, Long> {
+
+    PlatformMember save(PlatformMember member);
+
+    Optional<PlatformMember> findById(Long id);
 
     List<PlatformMember> findAllByOrderByIdAsc();
 

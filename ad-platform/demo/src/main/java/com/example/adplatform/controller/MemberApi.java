@@ -1,10 +1,16 @@
 package com.example.adplatform.controller;
 
 import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
 
 import com.example.adplatform.dto.MemberRow;
 import com.example.adplatform.service.MemberService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,6 +30,32 @@ public class MemberApi {
     }
 
     record Change(long id, boolean enabled, boolean changed) {}
+    record Form(String name, String type, String login, String password) {}
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    MemberRow create(@RequestBody Form form) {
+        return members.create(form.name(), form.type(), form.login(), form.password());
+    }
+
+    @PostMapping("/{id}/accounts")
+    @ResponseStatus(HttpStatus.CREATED)
+    Map<String, Long> addStaff(@PathVariable long id, @RequestBody Form form) {
+        members.addStaff(id, form.login(), form.password());
+        return Map.of("memberId", id);
+    }
+
+    @ExceptionHandler(NoSuchElementException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    Map<String, String> missing() {
+        return Map.of("message", "会员不存在");
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    Map<String, String> conflict() {
+        return Map.of("message", "账号已存在，请换一个登录账号");
+    }
 
     @GetMapping
     List<MemberRow> list(@RequestParam(defaultValue = "") String type) {

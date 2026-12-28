@@ -27,6 +27,12 @@ public class PlatformMember {
     protected PlatformMember() {
     }
 
+    public PlatformMember(String name, String type) {
+        this.name = name;
+        this.type = type;
+        this.enabled = true;
+    }
+
     public Long getId() {
         return id;
     }
