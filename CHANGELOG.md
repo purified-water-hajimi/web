@@ -2,6 +2,10 @@
 
 ## 12.28
 
+- 合并 PR #13，在主分支 a7f49a2 完成四站联测。运行 `check-feed.ps1 -Browser -Offline`，使用四个临时 MySQL 库，Java 测试 160 项、Chrome 流程 7 个全部通过。
+  - `platform.spec.js` 验证访客 A 看鞋、B 看衣服后，两家媒体分别展示匹配的广告。新闻站衣服广告一次曝光和一次点击扣费 0.11 元，图文站点赞不计广告点击。
+  - 核对 `SlotApi`、`BillApi` 和 `DeliveryTest`，确认按登录媒体隔离汇总，跨媒体上报返回 403。尚无按指定媒体查询账单并验证越权返回 403 的接口。详见[四站验收记录](docs/知识点/23-四站验收.md)。
+
 - 新增电商后台修改被拒广告并重新提交。商家在审核记录中查看原因，修改原图地址和预算，沿用原编号回到待审核，旧拒绝原因清空。
   - 电商 `Seller.vue` 复用素材预检与广告表单。`AdApi.java`、`AdService.java` 和 `PlatformClient.java` 通过登录会话、MyBatis、CSRF 令牌和 HTTP 校验商品归属、上架状态、预算及平台回执。
   - 平台 `AdRepository.java` 增加素材地址投影。`AdApi.java`、`AdvertiserAdService.java` 和 `SourceRepo.java` 校验商品与广告的关联，复用原有带商家编号和被拒状态的条件更新。重复提交返回 409，不新增广告。
