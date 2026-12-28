@@ -9,9 +9,9 @@ import org.springframework.stereotype.Service;
 public class ProductService {
 
     private final ProductMapper products;
-    private final ViewClient client;
+    private final PlatformClient client;
 
-    public ProductService(ProductMapper products, ViewClient client) {
+    public ProductService(ProductMapper products, PlatformClient client) {
         this.products = products;
         this.client = client;
     }

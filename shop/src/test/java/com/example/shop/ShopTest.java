@@ -18,7 +18,7 @@ class ShopTest {
 
     @Autowired MockMvc mvc;
     @Autowired ProductMapper products;
-    @MockitoBean ViewClient client;
+    @MockitoBean PlatformClient client;
 
     @Test
     void readsProduct() throws Exception {

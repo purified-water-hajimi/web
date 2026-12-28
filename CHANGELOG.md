@@ -1,5 +1,16 @@
 # 更新日志
 
+## 12.28
+
+- 新增从电商在售商品直接创建广告的流程。商家填素材地址和预算，电商后端核对商品归属与上架状态，读取真实名称及类目，经 HTTP 提交到广告平台，返回广告编号和审核状态。管理员可查看图片与预算。
+  - `Seller.vue`、电商 `AdApi.java`、`AdService.java`、`SellerMapper.java` 和 `PlatformClient.java` 负责表单、归属校验和跨站认证。平台 `AdApi.java` 兼容原有直接提交。
+  - `011_ad_sources.sql`、`SourceRepo.java`、`AdvertiserAdService.java` 使用会员和请求编号联合主键、行锁及事务处理重试。`PendingAd.java`、`AdReviewService.java`、`Review.vue` 展示审核资料。
+  - 首次测试直接通过 JDBC 修改商品状态后读到旧值，改用真实上下架接口复测。隔离库下电商 10 项、平台 132 项、Chrome 7 个流程通过，包含重复提交、伪造字段、下架和平台异常。使用模拟图片，未重跑媒体站。见[跨站广告提交与答辩](docs/知识点/20-跨站广告提交.md)。
+
+- 新增电商商家后台。seller 使用本地账号登录，能新增、修改、下架和重新上架自有商品。原有商品升级后归 seller，商城只展示在售商品。
+  - `002_sellers.sql` 增加账号、商品归属和上架状态。`ShopSecurity.java` 使用 Spring Security 表单登录、密码哈希和 CSRF 防护。`SellerApi.java` 从登录身份取得归属，`SellerService.java` 校验价格和类目，`SellerMapper.java` 用 MyBatis 限制更新范围，`ProductMapper.java` 对下架商品拒绝详情查询。
+  - `start-shop.ps1` 首次设置独立密码，`Seller.vue` 管理商品，`Shop.vue` 按类目展示新商品。`SellerTest.java` 验证权限、非法输入与上下架。电商 8 项、平台 130 项 Java 测试通过。修正 Playwright 重复生成密码的问题后，7 项浏览器流程通过。本轮使用隔离库，未在真实开发库升级。见[答辩与演示](docs/知识点/19-商品管理.md)。
+
 ## 12.24
 
 - 新增独立图文站“拾刻”。Vue 3 实现动态广场、三张预设配图、搜索、话题、点赞和评论。图文站独用 8084、MySQL 3310、course_feed 和 FEED_SESSION。

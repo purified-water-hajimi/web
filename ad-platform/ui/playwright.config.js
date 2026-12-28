@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 const baseURL = 'http://127.0.0.1:18652'
 const db = process.env.SPRING_DATASOURCE_URL || ''
+if (process.env.SHOP_TEST_URL) process.env.SELLER_TEST_PWD ??= randomUUID()
 const news = process.env.NEWS_TEST_URL
 const feed = process.env.FEED_TEST_URL
 if (feed && !/^jdbc:mysql:\/\/127\.0\.0\.1:\d+\/feed_checks$/.test(feed)) {
@@ -39,6 +40,7 @@ export default defineConfig({
             SPRING_DATASOURCE_USERNAME: 'shop',
             SPRING_DATASOURCE_PASSWORD: process.env.SHOP_TEST_PWD,
             SHOP_PLATFORM: baseURL,
+            SELLER_INIT: process.env.SELLER_TEST_PWD,
             SHOP_PASSWORD: process.env.AD_INIT_FIRST,
             AD_INIT_ADMIN: '', AD_INIT_SECOND: '', AD_DB_PASSWORD: '', MYSQL_PASSWORD: ''
         }

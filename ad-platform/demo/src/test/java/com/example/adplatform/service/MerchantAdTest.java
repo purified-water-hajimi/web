@@ -33,6 +33,31 @@ class MerchantAdTest {
     private JdbcTemplate jdbc;
 
     @Test
+    void separatesRequests() {
+        var key = java.util.UUID.randomUUID();
+        var a = adSvc.submitProduct(1L, key, 1, "上新", IMG, BUDGET, "篮球");
+        var b = adSvc.submitProduct(2L, key, 1, "上新", IMG, BUDGET, "篮球");
+        assertTrue(a.adId() != b.adId());
+        assertThrows(IllegalArgumentException.class,
+                () -> adSvc.submitProduct(1L, key, 1, "上新", IMG, BigDecimal.ONE, "篮球"));
+    }
+
+    @Test
+    void retriesSubmission() {
+        var key = java.util.UUID.randomUUID();
+        long before = ads.count();
+        var first = adSvc.submitProduct(1L, key, 32L, "球鞋", IMG, BUDGET, "运动鞋");
+        var retry = adSvc.submitProduct(1L, key, 32L, "球鞋", IMG, BUDGET, "运动鞋");
+        assertEquals(first.adId(), retry.adId());
+        assertEquals("PENDING", first.status().name());
+        assertEquals(before + 1, ads.count());
+        assertEquals(32L, jdbc.queryForObject("SELECT product_id FROM ad_sources WHERE ad_id=?",
+                Long.class, first.adId()));
+        assertThrows(IllegalArgumentException.class,
+                () -> adSvc.submitProduct(1L, key, 33L, "球鞋", IMG, BUDGET, "运动鞋"));
+    }
+
+    @Test
     void savesCategory() {
         adSvc.submitAd(1L, "限时特惠", IMG, BUDGET, "运动鞋");
         assertTrue(adSvc.findMyAds(1L, null).stream()

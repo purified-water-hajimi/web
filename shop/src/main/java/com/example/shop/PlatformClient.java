@@ -1,0 +1,89 @@
+package com.example.shop;
+
+import java.net.CookieManager;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.http.HttpHeaders;
+import tools.jackson.databind.ObjectMapper;
+
+@Component
+public class PlatformClient {
+
+    private final ObjectMapper json;
+    private final URI platform;
+    private final String auth;
+    private final HttpClient client = HttpClient.newBuilder()
+            .cookieHandler(new CookieManager()).connectTimeout(Duration.ofSeconds(2)).build();
+
+    public PlatformClient(ObjectMapper json, @Value("${shop.platform}") URI platform,
+                      @Value("${shop.login}") String login, @Value("${shop.password}") String password) {
+        this.json = json;
+        this.platform = platform;
+        auth = "Basic " + HttpHeaders.encodeBasicAuth(login, password, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    record Event(UUID eventId, String visitor, long productId, String category, long viewedAt) {}
+    record Session(String header, String token) {}
+    record Reply(String result) {}
+
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(platform.resolve(path)).timeout(Duration.ofSeconds(3))
+                .header("Authorization", auth);
+    }
+
+    private HttpResponse<String> post(String path, Object data) throws java.io.IOException, InterruptedException {
+        var handler = HttpResponse.BodyHandlers.ofString();
+        var session = client.send(request("/api/session").GET().build(), handler);
+        if (session.statusCode() != 200) return session;
+        var csrf = json.readValue(session.body(), Session.class);
+        var req = request(path).header(csrf.header(), csrf.token())
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(data))).build();
+        return client.send(req, handler);
+    }
+
+    public record Draft(UUID requestId, long productId, String name, String category,
+                        String creativeUrl, String budgetAmount) {}
+    public record Receipt(long adId, String status, String message) {}
+
+    public Receipt submit(Draft draft) {
+        try {
+            var res = post("/api/advertiser/ads", draft);
+            if (res.statusCode() == 400) throw new IllegalArgumentException("平台拒收，请检查素材、预算和商品信息");
+            if (res.statusCode() == 401 || res.statusCode() == 403) {
+                throw new IllegalStateException("平台认证失败，请检查商家账号和平台密码");
+            }
+            if (res.statusCode() == 201) {
+                var receipt = json.readValue(res.body(), Receipt.class);
+                if (receipt != null && receipt.adId() > 0 && receipt.status() != null) return receipt;
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        } catch (java.io.IOException | tools.jackson.core.JacksonException ex) {
+            throw new IllegalStateException("未确认平台结果，请保留当前表单重试", ex);
+        }
+        throw new IllegalStateException("未确认平台结果，请保留当前表单重试");
+    }
+
+    public boolean send(String visitor, Product product) {
+        var event = new Event(UUID.randomUUID(), visitor, product.id(), product.category(), System.currentTimeMillis());
+        try {
+            var response = post("/api/advertiser/views", event);
+            if (response.statusCode() != 200) return false;
+            String result = json.readValue(response.body(), Reply.class).result();
+            return "updated".equals(result) || "duplicate".equals(result) || "stale".equals(result);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (java.io.IOException | RuntimeException ex) {
+            return false;
+        }
+    }
+}
