@@ -5,6 +5,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import com.example.adplatform.domain.AdStatus;
 import com.example.adplatform.domain.Category;
@@ -13,6 +14,8 @@ import com.example.adplatform.dto.AdRow;
 import com.example.adplatform.entity.Ad;
 import com.example.adplatform.repository.AdRepository;
 import com.example.adplatform.repository.BillRepo;
+import com.example.adplatform.repository.SourceRepo;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -24,7 +27,10 @@ public class AdvertiserAdService {
 
     private final BillRepo bills;
 
-    public AdvertiserAdService(AdRepository adRepo, BillRepo bills) {
+    private final SourceRepo sources;
+
+    public AdvertiserAdService(AdRepository adRepo, BillRepo bills, SourceRepo sources) {
+        this.sources = sources;
         this.bills = bills;
         this.adRepo = adRepo;
     }
@@ -56,7 +62,36 @@ public class AdvertiserAdService {
                         ad.getImgUrl(), ad.getBudget()));
     }
 
-    public void submitAd(long merchantId, String name, String imgUrl, BigDecimal budget, String category) {
+    public record Receipt(long adId, AdStatus status, String message) {}
+
+    private Receipt receipt(Ad ad) {
+        return new Receipt(ad.getId(), ad.getStatus(), ad.getStatus() == AdStatus.PENDING
+                ? "广告已提交，正在等待审核。" : ad.getStatus().label());
+    }
+
+    @Transactional
+    public Receipt submitProduct(long owner, UUID key, long product, String name, String url,
+                                 BigDecimal budget, String category) {
+        if (key == null || product <= 0 || category == null || !Category.INTERESTS.contains(category)) {
+            throw new IllegalArgumentException("商品来源或类目无效");
+        }
+        String img = checkCreative(url, budget);
+        var link = sources.reserve(owner, key.toString(), product);
+        if (link.adId() != null) {
+            var ad = adRepo.findById(link.adId()).orElseThrow();
+            if (link.productId() != product || !ad.getName().equals(name.strip())
+                    || !ad.getCategory().equals(category) || !ad.getImgUrl().equals(img)
+                    || ad.getBudget().compareTo(budget) != 0) {
+                throw new IllegalArgumentException("请求编号已用于其他内容，请重新创建广告");
+            }
+            return receipt(ad);
+        }
+        var result = submitAd(owner, name, img, budget, category);
+        sources.bind(owner, key.toString(), result.adId());
+        return result;
+    }
+
+    public Receipt submitAd(long merchantId, String name, String imgUrl, BigDecimal budget, String category) {
         String target = category == null ? Category.GENERAL : category;
         if (!Category.TARGETS.contains(target)) {
             throw new IllegalArgumentException("请选择有效的投放类目");
@@ -66,7 +101,7 @@ public class AdvertiserAdService {
             throw new IllegalArgumentException("广告名称应为 1 到 120 个字符");
         }
         String cleanUrl = checkCreative(imgUrl, budget);
-        adRepo.save(new Ad(merchantId, cleanName, cleanUrl, budget, target));
+        return receipt(adRepo.save(new Ad(merchantId, cleanName, cleanUrl, budget, target)));
     }
 
     public boolean ownsAd(long merchantId, long adId) {

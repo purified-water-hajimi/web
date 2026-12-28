@@ -48,7 +48,13 @@ function remove(row) {
             <tbody>
                 <tr v-for="row in rows" :key="row.id">
                     <td>{{ row.id }}</td>
-                    <td>{{ row.name }}<small>投放类目 · {{ row.category }}</small></td>
+                    <td>{{ row.name }}<small>投放类目 · {{ row.category }}</small>
+                        <small>预算 {{ row.budget == null ? '未设置' : '¥' + row.budget.toFixed(2) }}</small>
+                        <a v-if="row.imgUrl" :href="row.imgUrl" target="_blank" rel="noreferrer">
+                            <img :src="row.imgUrl" alt="查看广告素材" referrerpolicy="no-referrer" width="100" loading="lazy">
+                        </a>
+                        <small v-else>未提供素材</small>
+                    </td>
                     <td class="review-cell">
                         <div class="review-row">
                             <button class="primary" :disabled="busy" @click="review(row, 'approve')">批准</button>

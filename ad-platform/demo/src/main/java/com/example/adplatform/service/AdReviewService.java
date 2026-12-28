@@ -18,7 +18,7 @@ public class AdReviewService {
 
     public List<PendingAd> findPendingAds() {
         return adRepo.findAllByStatusOrderByIdAsc(AdStatus.PENDING).stream()
-                .map(ad -> new PendingAd(ad.getId(), ad.getName(), ad.getCategory()))
+                .map(ad -> new PendingAd(ad.getId(), ad.getName(), ad.getCategory(), ad.getImgUrl(), ad.getBudget()))
                 .toList();
     }
 

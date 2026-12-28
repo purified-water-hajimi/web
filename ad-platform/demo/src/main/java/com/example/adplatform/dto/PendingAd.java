@@ -1,4 +1,6 @@
 package com.example.adplatform.dto;
 
-public record PendingAd(long id, String name, String category) {
+import java.math.BigDecimal;
+
+public record PendingAd(long id, String name, String category, String imgUrl, BigDecimal budget) {
 }

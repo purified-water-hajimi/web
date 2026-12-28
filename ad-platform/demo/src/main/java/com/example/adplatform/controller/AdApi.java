@@ -3,6 +3,7 @@ package com.example.adplatform.controller;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import com.example.adplatform.domain.AdStatus;
 import com.example.adplatform.domain.Category;
@@ -32,7 +33,8 @@ public class AdApi {
         this.ads = ads;
     }
 
-    record Draft(String name, String creativeUrl, String budgetAmount, String category) {}
+    record Draft(String name, String creativeUrl, String budgetAmount, String category,
+                 Long productId, UUID requestId) {}
 
     @GetMapping("/categories")
     List<String> categories() {
@@ -47,10 +49,14 @@ public class AdApi {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    Map<String, String> create(@AuthenticationPrincipal LoginUser user, @RequestBody Draft form) {
-        ads.submitAd(user.getMemberId(), form.name() == null ? "" : form.name(),
-                form.creativeUrl(), budget(form.budgetAmount()), form.category());
-        return Map.of("message", "广告已提交，正在等待审核。");
+    AdvertiserAdService.Receipt create(@AuthenticationPrincipal LoginUser user, @RequestBody Draft form) {
+        String name = form.name() == null ? "" : form.name();
+        var amount = budget(form.budgetAmount());
+        if (form.requestId() != null || form.productId() != null) {
+            return ads.submitProduct(user.getMemberId(), form.requestId(),
+                    form.productId() == null ? 0 : form.productId(), name, form.creativeUrl(), amount, form.category());
+        }
+        return ads.submitAd(user.getMemberId(), name, form.creativeUrl(), amount, form.category());
     }
 
     @GetMapping("/{id}/edit")
