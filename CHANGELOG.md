@@ -2,6 +2,11 @@
 
 ## 12.29
 
+- 四站隔离回归通过。check-feed.ps1 -Browser -Offline 完成 165 项 Java 测试和 10 项 Chrome 测试，含新增篮球检查。
+
+- 校正电商插画。ball.svg 复用圆形轮廓并裁切球缝，run.svg 让网点与鞋面共用路径。Shop.vue 等比显示商品，悬停时移动箭头。platform.spec.js 新增三个视口、篮球像素边界和减少动态效果的检查。
+- 调整四站操作反馈。News.vue 限制装饰动画时长，feed.css 让榜单反馈不挤动文字，ads.css 为键盘操作所在行增加标记。Chrome 已验证离线预览的四个标签和 11 张图片。设计理由见知识点第 24 篇。
+
 - 四站页面改版。电商 Shop.vue 改为可筛选的插画货架，Seller.vue 可用本地 SVG 填入素材地址。News.vue 使用报刊分栏，Feed.vue 和 feed.css 强化作者与互动反馈。平台 App.vue、admin.css、ads.css 区分当前身份及表格操作。沿用 Vue 和 CSS，支持减少动态效果。
 - 新增可选的 demo/load.ps1 和 preview.sql。仅针对平台数据库，按账号所属会员添加示例广告与广告位。临时库重复导入验证通过，未向开发库写入数据。
 - platform.spec.js 新增移动货架筛选和示例素材加载检查。修复测试访客相互影响后，四站 Java 165 项、Chrome 9 个流程通过。见[页面与样例](docs/知识点/24-页面与样例.md)。

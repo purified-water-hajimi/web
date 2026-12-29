@@ -69,7 +69,8 @@ dialog img { display:block; max-width:82vw; max-height:74vh; margin-top:8px }
 .side .card { border-top:3px solid #c83b22; background:transparent; padding-inline:4px }
 .side button { border-top:1px solid #dad7ce }
 .side i { font:italic 700 24px Georgia,serif; color:#b3301b }
-.side button:hover { padding-left:6px }
+:focus-visible { outline:2px solid #b3301b; outline-offset:2px }
+.side button:is(:hover,:focus-visible) { color:#b3301b }
 nav { border-bottom:1px solid #dedcd6 }
 .by small { font-variant-numeric:tabular-nums }
 footer button[aria-pressed=true] { color:#b3301b }
@@ -79,7 +80,8 @@ footer button[aria-pressed=true] { color:#b3301b }
     .by .avatar { margin-right:2px }
 }
 @media(prefers-reduced-motion:no-preference) {
-    .side button { transition:padding .18s ease }
+    .side i { display:inline-block; transition:transform .18s ease }
+    .side button:is(:hover,:focus-visible) i { transform:translateY(-3px) }
     footer [aria-pressed=true] svg { animation:beat .32s ease-out }
     @keyframes beat { 45% { transform:scale(1.38) rotate(-12deg) } }
     .comments { animation:reply .2s ease-out }

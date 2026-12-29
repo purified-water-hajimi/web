@@ -36,7 +36,8 @@ table { width: 100%; border-spacing: 0; text-align: left; font-size: 14px; }
 td, th { padding: 17px 16px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 thead th { color: #475166; font-weight: 600; padding-block: 12px; background:#edf0f6 }
 tbody { font-variant-numeric:tabular-nums }
-tbody tr:not(.saved):hover { background:#f3f6ff }
+tbody tr:not(.saved):is(:hover,:focus-within) { background:#f3f6ff }
+tbody tr:focus-within > :first-child { box-shadow:inset 3px 0 #1939af }
 tbody th small { margin-top:4px }
 .APPROVED, .success { color:#137254 }
 @media(prefers-reduced-motion:no-preference) {

@@ -146,7 +146,8 @@ small { color:#9c3020; font-weight:bold; border-top:3px solid; padding-top:4px; 
 h2 { margin: 8px 0; }
 .lead h2 { font-size: clamp(26px,3.5vw,48px); line-height:1.32; }
 button { text-align: left; border: 0; padding: 0; color: inherit; background: none; font: inherit; cursor: pointer; }
-h2 button:hover { color:#9c3020; text-decoration:underline; text-underline-offset:6px }
+h2 button:is(:hover,:focus-visible) { color:#9c3020; text-decoration:underline; text-underline-offset:6px }
+:focus-visible { outline:2px solid #9c3020; outline-offset:3px }
 p, header span { color: #59584e; line-height: 1.8; margin: 6px 0; }
 aside { padding:12px 0; border-bottom:4px double; }
 aside b { overflow-wrap: anywhere; }
@@ -174,7 +175,7 @@ article p + p { border-left:2px solid #9c3020; padding-left:16px; color:#232420 
     article:not(.lead) { border-bottom:0; padding-top:32px }
 }
 @media(prefers-reduced-motion:no-preference) {
-    .light { animation:swell 3s ease-in-out infinite alternate }
+    .light { animation:swell 2s ease-in-out 2 alternate }
     @keyframes swell { to { transform:translateX(10px); opacity:.64 } }
     article p + p { animation:read .25s ease-out }
     @keyframes read { from { opacity:0; transform:translateY(-5px) } }

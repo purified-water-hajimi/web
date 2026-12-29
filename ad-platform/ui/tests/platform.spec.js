@@ -19,6 +19,45 @@ const admin = browser => open(browser, 'admin', process.env.AD_INIT_ADMIN)
 const merchant = browser => open(browser, 'merchant', process.env.AD_INIT_FIRST)
 
 if (process.env.SHOP_TEST_URL) {
+    test('篮球海报等比显示，球缝经过圆心且不越界', async ({ page }) => {
+        await page.goto('http://127.0.0.1:18653/')
+        await page.getByLabel('商品分类').selectOption('篮球')
+        const img = page.getByRole('region', { name: '商品货架' }).locator('img')
+        for (const width of [375, 768, 1440]) {
+            await page.setViewportSize({ width, height: 900 })
+            const gap = await img.evaluate(async el => {
+                await el.decode()
+                const box = el.getBoundingClientRect()
+                return Math.abs(box.width * 560 / 600 - box.height)
+            })
+            expect(gap).toBeLessThan(1)
+        }
+        const shape = await img.evaluate(el => {
+            const pad = document.createElement('canvas')
+            pad.width = 600
+            pad.height = 560
+            const ctx = pad.getContext('2d')
+            ctx.drawImage(el, 0, 0)
+            const pixels = ctx.getImageData(0, 0, 600, 560).data
+            const dark = (x, y) => pixels[(y * 600 + x) * 4] < 65
+            let radius = 0
+            for (let y = 0; y < 560; y++) {
+                for (let x = 0; x < 600; x++) {
+                    if (dark(x, y)) radius = Math.max(radius, Math.hypot(x - 299.5, y - 266.5))
+                }
+            }
+            return { center: dark(300, 267), radius }
+        })
+        expect(shape.center).toBe(true)
+        expect(shape.radius).toBeCloseTo(206.5, 0)
+        const card = page.getByRole('region', { name: '商品货架' }).getByRole('button')
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await card.hover()
+        await expect(img).toHaveCSS('transform', 'none')
+        await expect(img).toHaveCSS('object-fit', 'contain')
+        expect(await card.evaluate(el => getComputedStyle(el, '::after').transform)).toBe('none')
+    })
+
     test('移动货架按类目筛选，详情使用本地商品图', async ({ browser }) => {
         const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
         await page.goto('http://127.0.0.1:18653/')

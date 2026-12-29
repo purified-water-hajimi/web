@@ -118,9 +118,10 @@ main button { background:none; padding:0; border:0; text-align:left }
 main section button { position:relative; align-self:start }
 .print { background:#e2e2d8; display:grid; place-items:center; overflow:hidden; aspect-ratio:600/560; margin-bottom:16px }
 .print i { font-size:2rem; font-weight:900; transform:rotate(-12deg); border-block:3px solid; padding:.25em }
-.print img { display:block; width:100% }
+.print img { display:block; width:100%; height:100%; object-fit:contain }
 main section button:after { content:'↗'; position:absolute; right:10px; top:10px; font:26px/36px Arial; width:36px; text-align:center }
-main section button:hover:after { background:#202220; color:white }
+main section button:is(:hover,:focus-visible):after { background:#202220; color:white }
+main section button:is(:hover,:focus-visible) strong { text-decoration:underline; text-underline-offset:4px }
 main small,main p { color:#636357 }
 main strong,main em { display:block; overflow-wrap:anywhere; font-size:clamp(16px,1.5vw,22px) }
 main em { font:600 18px/2 monospace }
@@ -129,8 +130,8 @@ main article h1 { font-size:clamp(30px,4vw,61px); margin-block:18px }
 main [role=status] { padding-block:15px; border-top:1px solid #c5c5b9; font-size:14px }
 :focus-visible { outline:3px solid #274be0; outline-offset:4px }
 @media(prefers-reduced-motion:no-preference) {
-    .print img { transition:transform .5s cubic-bezier(.18,.75,.25,1) }
-    section button:hover img { transform:scale(1.09) rotate(3deg) }
+    main section button:after { transition:transform .2s ease-out, background-color .2s, color .2s }
+    main section button:is(:hover,:focus-visible):after { transform:translate(3px,-3px) }
     main article,main section button { animation:arrive .35s ease-out both }
     main section button:nth-child(2) { animation-delay:45ms }
     main section button:nth-child(3) { animation-delay:90ms }
@@ -144,7 +145,7 @@ main [role=status] { padding-block:15px; border-top:1px solid #c5c5b9; font-size
     main article { display:block }
     main { margin-top:24px }
     main section { gap:20px 10px; margin-top:22px }
-    main section button:after { font-size:18px; right:0; top:0 }
+    main section button:after { font-size:18px; right:6px; top:6px; width:28px; line-height:28px }
     .title { gap:8px }
     .title select { font-size:14px }
 }
