@@ -143,7 +143,7 @@ Windows 用户可以在仓库根目录运行以下启动脚本。
 | --- | --- |
 | `/admin/interests` | 管理员 GET `/api/admin/interests?visitor=demo-a`，POST 同一接口发送 `{"visitor":"demo-a","category":"运动鞋"}`。200 返回 visitor、category、choices，无记录时 category 为空。标识限 1–64 位英文字母、数字、下划线或短横线，区分大小写。非法标识或类目返回 400 |
 | `/admin/members` | GET `/api/admin/members?type=PUBLISHER` 返回会员数组。POST `/api/admin/members/{id}/enable` 或 `disable` 返回编号、启用状态和是否修改 |
-| `/admin/ads/pending` | GET `/api/admin/ads/pending` 返回待审核广告。POST `/api/admin/ads/{id}/approve` 批准，`reject` 读取 JSON 字段 `reason`。成功返回 200，原因无效返回 400，重复审核返回 409 |
+| `/admin/ads/pending` | GET `/api/admin/ads/pending` 返回广告和 version。POST `/api/admin/ads/{id}/approve` 传 `{"version":0}`，reject 另传 reason。使用列表实际版本。成功 200，缺版本、负版本或原因无效 400，重复操作或版本过期 409。旧页面需刷新。 |
 | `/advertiser/ads` | GET `/api/advertiser/ads?status=REJECTED` 返回本商家被拒广告。省略筛选条件返回全部。POST `/api/advertiser/ads` 读取 `name`、`creativeUrl`、`budgetAmount`，成功返回 201，参数无效返回 400 |
 | `/advertiser/ads/{id}/edit` | 页面仅加载 Vue。具体广告的归属、审核状态和编辑数据由上面的编辑接口判断 |
 
@@ -159,3 +159,9 @@ Windows 用户可以在仓库根目录运行以下启动脚本。
 4. 打开该广告的编辑页，确认原名称和拒绝原因可见。检查取消不改数据、无效图片或预算可纠正。填入有效图片直链和预算后重新提交，待审核列表应高亮原编号，刷新后一次性提示消失。
 
 开发前阅读 [AGENTS.md](AGENTS.md)，提交时参考 [PR 模板](.github/pull_request_template.md) 和 [更新日志](CHANGELOG.md)。
+
+### 审核并发测试
+
+平台启动脚本自动补建 013 的版本列。手工启动应先在平台库执行 `ad-platform/demo/db/013_review_version.sql`。升级时停止旧版审核服务后再启用新接口。更多用例见[审核并发与游戏测试](docs/知识点/26-审核并发.md)。
+
+设置 `JMETER_HOME` 为 Apache JMeter 5.6.3 解压目录，运行 `./check-ad.ps1 -Offline -Load` 会在浏览器测试中额外执行八线程审核。首次下载依赖时去掉 -Offline。负载测试只使用 127.0.0.1 上的临时测试服务。

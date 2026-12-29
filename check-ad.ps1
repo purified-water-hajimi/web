@@ -1,6 +1,12 @@
-param([switch]$Offline, [switch]$Browser)
+param([switch]$Offline, [switch]$Browser, [switch]$Load)
 
 $ErrorActionPreference = 'Stop'
+if ($Load) {
+    $Browser = $true
+    $jm = $env:JMETER_HOME
+    if (!$jm) { $jm = Join-Path $env:TEMP 'web-ad-jmeter-563/apache-jmeter-5.6.3' }
+    if (!(Test-Path (Join-Path $jm 'bin/ApacheJMeter.jar'))) { throw 'Set JMETER_HOME to Apache JMeter 5.6.3' }
+}
 & (Join-Path $PSScriptRoot 'use-jdk.ps1')
 $app = Join-Path $PSScriptRoot 'ad-platform/demo'
 $src = Join-Path $app 'src/main'
@@ -74,9 +80,15 @@ try {
         Push-Location (Join-Path $PSScriptRoot 'ad-platform/ui')
         try {
             $npm = if ($env:OS -eq 'Windows_NT') { 'npm.cmd' } else { 'npm' }
+            $oldDb = $env:REVIEW_DB
+            $oldJm = $env:REVIEW_JM
+            $env:REVIEW_DB = $id
+            $env:REVIEW_JM = if ($Load) { $jm } else { $null }
             & $npm test
             if ($LASTEXITCODE) { throw 'Browser tests failed' }
         } finally {
+            $env:REVIEW_DB = $oldDb
+            $env:REVIEW_JM = $oldJm
             Pop-Location
         }
     }

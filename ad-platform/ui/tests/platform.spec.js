@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { test, expect } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 
@@ -419,6 +420,41 @@ test('媒体创建、停用和恢复广告位', async ({ browser }) => {
     await shop.close()
     await panel.close()
     await page.close()
+})
+
+test('两名管理员审核同一广告，填写原因时另一人已批准', async ({ browser }) => {
+    test.setTimeout(60000)
+    const id = process.env.REVIEW_DB
+    expect(id).toMatch(/^[a-f0-9]{64}$/)
+    const sql = `INSERT INTO platform_users(username,password_hash,role_code)
+        SELECT 'review-b',password_hash,'ADMIN' FROM platform_users WHERE username='admin' AND role_code='ADMIN'`
+    execFileSync('docker', ['exec', '-i', id, 'sh', '-c',
+        'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u ad_test ad_checks'], { input: sql })
+    const shop = await merchant(browser)
+    const a = await admin(browser)
+    const b = await open(browser, 'review-b', process.env.AD_INIT_ADMIN)
+    const title = '双人审核-' + randomUUID().slice(0, 8)
+    await shop.goto(ads)
+    await shop.getByLabel('广告名称').fill(title)
+    await shop.getByLabel('投放类目').selectOption('收纳箱')
+    await shop.getByLabel('素材地址').fill(image)
+    await shop.getByLabel('预算（元）').fill('45.00')
+    await shop.getByText('提交审核').click()
+    await expect(shop.getByText(/广告已提交/)).toBeVisible()
+    await Promise.all([a.goto(pending), b.goto(pending)])
+    const row = page => page.getByRole('row').filter({ hasText: title })
+    await row(a).getByLabel('拒绝原因').fill('图片需要重拍')
+    await row(b).getByText('批准').click()
+    await expect(b.getByText('广告已批准')).toBeVisible()
+    const response = a.waitForResponse(res => res.url().endsWith('/reject'))
+    await row(a).getByText('拒绝', { exact: true }).click()
+    expect((await response).status()).toBe(409)
+    await expect(a.getByRole('alert')).toContainText('请刷新待审核列表')
+    await expect(row(a)).toHaveCount(0)
+    await shop.reload()
+    await expect(row(shop)).toContainText('审核通过')
+    await expect(row(shop)).not.toContainText('图片需要重拍')
+    await Promise.all([a.close(), b.close(), shop.close()])
 })
 
 test('图片检查、新建、拒绝和批准', async ({ browser }) => {
