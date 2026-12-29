@@ -24,7 +24,14 @@ public class ReviewApi {
         this.review = review;
     }
 
-    record Rejection(String reason) {}
+    record Vote(Long version, String reason) {
+        long checked() {
+            if (version == null || version < 0) {
+                throw new IllegalArgumentException("缺少有效审核版本，请刷新待审核列表");
+            }
+            return version;
+        }
+    }
 
     @GetMapping("/pending")
     List<PendingAd> pending() {
@@ -32,18 +39,18 @@ public class ReviewApi {
     }
 
     @PostMapping("/{id}/approve")
-    Map<String, String> approve(@PathVariable long id) {
-        return result(review.approve(id), "广告已批准");
+    Map<String, String> approve(@PathVariable long id, @RequestBody Vote form) {
+        return result(review.approve(id, form.checked()), "广告已批准");
     }
 
     @PostMapping("/{id}/reject")
-    Map<String, String> reject(@PathVariable long id, @RequestBody Rejection form) {
-        return result(review.reject(id, form.reason()), "广告已拒绝");
+    Map<String, String> reject(@PathVariable long id, @RequestBody Vote form) {
+        return result(review.reject(id, form.checked(), form.reason()), "广告已拒绝");
     }
 
     private Map<String, String> result(boolean ok, String msg) {
         if (!ok) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "广告不存在或已被审核");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "广告已变化或已审核，请刷新待审核列表");
         }
         return Map.of("message", msg);
     }

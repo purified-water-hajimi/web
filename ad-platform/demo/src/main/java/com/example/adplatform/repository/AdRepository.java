@@ -60,28 +60,30 @@ public interface AdRepository extends JpaRepository<Ad, Long> {
     @Transactional
     @Query("""
             update Ad ad
-            set ad.status = APPROVED
+            set ad.status = APPROVED, ad.version = ad.version + 1
             where ad.id = :adId
              and ad.status = PENDING
+             and ad.version = :version
             """)
-    int approvePendingAd(@Param("adId") long adId);
+    int approvePendingAd(@Param("adId") long adId, @Param("version") long version);
 
     @Modifying
     @Transactional
     @Query("""
             update Ad ad
-            set ad.status = REJECTED, ad.rejectionReason = :reason
+            set ad.status = REJECTED, ad.rejectionReason = :reason, ad.version = ad.version + 1
             where ad.id = :adId
              and ad.status = PENDING
+             and ad.version = :version
             """)
-    int rejectPendingAd(@Param("adId") long adId, @Param("reason") String reason);
+    int rejectPendingAd(@Param("adId") long adId, @Param("version") long version, @Param("reason") String reason);
 
     @Modifying
     @Transactional
     @Query("""
             update Ad ad
             set ad.imgUrl = :imgUrl, ad.budget = :budget,
-                ad.status = PENDING, ad.rejectionReason = null
+                ad.status = PENDING, ad.rejectionReason = null, ad.version = ad.version + 1
             where ad.id = :adId
               and ad.merchantId = :merchantId
               and ad.status = REJECTED
