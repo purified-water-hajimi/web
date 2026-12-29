@@ -1,6 +1,9 @@
 package com.example.adplatform.controller;
 
 import org.junit.jupiter.api.BeforeEach;
+import com.example.adplatform.service.InterestService;
+import com.example.adplatform.service.InterestService.View;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,6 +18,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -25,6 +29,7 @@ class DeliveryTest {
     static final String PATH = "/api/publisher/slots/feed-card-01/deliver";
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
+    @Autowired InterestService interests;
     HttpHeaders media;
     long owner;
 
@@ -143,6 +148,42 @@ class DeliveryTest {
         send("case-a").andExpect(jsonPath("$.adId").value(id));
         jdbc.update("UPDATE platform_members SET enabled=0 WHERE id=1");
         send("case-a").andExpect(jsonPath("$.filled").value(false));
+    }
+
+    @Test
+    void preferTag() throws Exception {
+        long other = ad("运动鞋");
+        long match = ad("运动鞋");
+        jdbc.update("UPDATE ads SET name='篮球鞋' WHERE id=?", other);
+        jdbc.update("UPDATE ads SET name='慢跑系列' WHERE id=?", match);
+        var view = new View(UUID.randomUUID(), "case-a", 1, "运动鞋", System.currentTimeMillis(), "晨跑新品");
+        assertEquals("updated", interests.report(1, view));
+        assertEquals("跑步", interests.find("case-a").tag());
+        send("case-a").andExpect(jsonPath("$.adId").value(match));
+        jdbc.update("INSERT INTO ad_spend VALUES (?,10)", match);
+        send("case-a").andExpect(jsonPath("$.adId").value(other));
+    }
+
+    @Test
+    void keepLatest() {
+        long now = System.currentTimeMillis() - 1000;
+        var key = UUID.randomUUID();
+        interests.report(1, new View(key, "case-a", 1, "运动鞋", now, "晨跑新品"));
+        assertEquals("duplicate", interests.report(1, new View(key, "case-a", 1, "运动鞋", now + 1, "球鞋")));
+        assertEquals("stale", interests.report(1, new View(UUID.randomUUID(), "case-a", 2, "衣服", now - 1, "短袖")));
+        assertEquals("跑步", interests.find("case-a").tag());
+        assertNull(interests.find("case-b").tag());
+        interests.save("case-a", "衣服");
+        assertNull(interests.find("case-a").tag());
+    }
+
+    @Test
+    void oldClient() {
+        long now = System.currentTimeMillis() - 1000;
+        interests.report(1, new View(UUID.randomUUID(), "case-a", 1, "运动鞋", now, "跑鞋"));
+        interests.report(1, new View(UUID.randomUUID(), "case-a", 2, "运动鞋", now + 1, null));
+        assertNull(interests.find("case-a").tag());
+        assertEquals("运动鞋", interests.find("case-a").category());
     }
 
     @Test

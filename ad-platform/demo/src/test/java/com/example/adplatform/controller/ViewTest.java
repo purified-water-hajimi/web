@@ -29,6 +29,10 @@ class ViewTest {
     final long time = System.currentTimeMillis() - 1000;
 
     ResultActions send(String id, String who, String category, long at) throws Exception {
+        return send(id, who, category, at, "");
+    }
+
+    ResultActions send(String id, String who, String category, long at, String extra) throws Exception {
         var auth = LoginFixture.account(jdbc, "ADVERTISER", 1L);
         var session = new MockHttpSession();
         var req = mvc.perform(get("/api/session").session(session).headers(auth)).andReturn().getRequest();
@@ -36,8 +40,8 @@ class ViewTest {
         return mvc.perform(post("/api/advertiser/views").headers(auth).session(session)
                 .header(csrf.getHeaderName(), csrf.getToken()).contentType("application/json")
                 .content("""
-                        {"eventId":"%s","visitor":"%s","productId":1,"category":"%s","viewedAt":%d}
-                        """.formatted(id, who, category, at)));
+                        {"eventId":"%s","visitor":"%s","productId":1,"category":"%s","viewedAt":%d%s}
+                        """.formatted(id, who, category, at, extra)));
     }
 
     String current(String who) {
@@ -78,6 +82,13 @@ class ViewTest {
     void rejectsInvalid() throws Exception {
         send(visitor, visitor, "未知", time).andExpect(status().isBadRequest());
         send(visitor, visitor, "篮球", time + 60000).andExpect(status().isBadRequest());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM view_events WHERE visitor=?", Integer.class, visitor));
+    }
+
+    @Test
+    void longName() throws Exception {
+        send(visitor, visitor, "衣服", time, ",\"name\":\"" + "甲".repeat(81) + "\"")
+                .andExpect(status().isBadRequest());
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM view_events WHERE visitor=?", Integer.class, visitor));
     }
 

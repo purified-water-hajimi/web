@@ -30,7 +30,7 @@ public class PlatformClient {
         auth = "Basic " + HttpHeaders.encodeBasicAuth(login, password, java.nio.charset.StandardCharsets.UTF_8);
     }
 
-    record Event(UUID eventId, String visitor, long productId, String category, long viewedAt) {}
+    record Event(UUID eventId, String visitor, long productId, String category, long viewedAt, String name) {}
     record Session(String header, String token) {}
     record Reply(String result) {}
 
@@ -117,7 +117,8 @@ public class PlatformClient {
     }
 
     public boolean send(String visitor, Product product) {
-        var event = new Event(UUID.randomUUID(), visitor, product.id(), product.category(), System.currentTimeMillis());
+        var event = new Event(UUID.randomUUID(), visitor, product.id(), product.category(),
+                System.currentTimeMillis(), product.name());
         try {
             var response = post("/api/advertiser/views", event);
             if (response.statusCode() != 200) return false;

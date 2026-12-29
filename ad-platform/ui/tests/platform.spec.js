@@ -179,6 +179,8 @@ if (process.env.SHOP_TEST_URL) {
             await panel.getByLabel('用户标识').fill(who)
             await panel.getByRole('button', { name: '查询' }).click()
             await expect(panel.locator('strong')).toHaveText(category)
+            if (category === '运动鞋') await expect(panel.getByText('商品标签　跑步')).toBeVisible()
+            if (category === '衣服') await expect(panel.getByText('商品标签　短袖')).toBeVisible()
         }
         await panel.getByLabel('用户标识').fill('demo-d')
         await panel.getByRole('button', { name: '查询' }).click()

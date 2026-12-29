@@ -12,6 +12,20 @@ public interface InterestRepo extends Repository<Interest, String> {
 
     Optional<Interest> findById(String visitor);
 
+    @Query(value = "SELECT tag FROM interest_tags WHERE visitor=:visitor", nativeQuery = true)
+    String tag(String visitor);
+
+    @Modifying
+    @Query(value = "DELETE FROM interest_tags WHERE visitor=:visitor", nativeQuery = true)
+    void clearTag(String visitor);
+
+    @Modifying
+    @Query(value = """
+            INSERT INTO interest_tags(visitor,tag) VALUES (:visitor,:tag)
+            ON DUPLICATE KEY UPDATE tag=:tag
+            """, nativeQuery = true)
+    void setTag(String visitor, String tag);
+
     @Modifying
     @Query(value = """
             INSERT IGNORE INTO view_events (member_id,event_id,visitor,product_id,category,viewed_at)
