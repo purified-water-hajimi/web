@@ -52,6 +52,8 @@ powershell.exe -NoLogo -NoProfile -Command ^
     "if ($LASTEXITCODE -ne 0) { throw 'Failed to apply 010_bills.sql.' }" ^
     "Get-Content -Raw -Encoding UTF8 .\ad-platform\demo\db\011_ad_sources.sql | docker compose exec -T -e MYSQL_PWD ad-platform-db mysql -h 127.0.0.1 -u $db.MYSQL_USER $db.MYSQL_DATABASE;" ^
     "if ($LASTEXITCODE -ne 0) { throw 'Failed to apply 011_ad_sources.sql.' }" ^
+    "Get-Content -Raw -Encoding UTF8 .\ad-platform\demo\db\012_tags.sql | docker compose exec -T -e MYSQL_PWD ad-platform-db mysql -h 127.0.0.1 -u $db.MYSQL_USER $db.MYSQL_DATABASE;" ^
+    "if ($LASTEXITCODE -ne 0) { throw 'Failed to apply 012_tags.sql.' }" ^
     "$media = @(docker compose exec -T -e MYSQL_PWD ad-platform-db mysql -N -s -h 127.0.0.1 -u $db.MYSQL_USER $db.MYSQL_DATABASE -e 'SELECT username FROM platform_users WHERE username IN (''news'',''feed'')');" ^
     "if ($LASTEXITCODE) { throw 'Cannot check publisher accounts.' }" ^
     "$env:MYSQL_PWD = $null;" ^
