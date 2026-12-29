@@ -20,13 +20,13 @@ public class InterestService {
         this.interests = interests;
     }
 
-    public record Profile(String visitor, String category, List<String> choices) {}
+    public record Profile(String visitor, String category, List<String> choices, String tag) {}
 
     @Transactional(readOnly = true)
     public Profile find(String visitor) {
         check(visitor);
         String category = interests.findById(visitor).map(Interest::getCategory).orElse(null);
-        return new Profile(visitor, category, CHOICES);
+        return new Profile(visitor, category, CHOICES, interests.tag(visitor));
     }
 
     @Transactional
@@ -35,14 +35,18 @@ public class InterestService {
         interests.initClock(visitor);
         interests.advance(visitor, System.currentTimeMillis());
         interests.put(visitor, category);
-        return new Profile(visitor, category, CHOICES);
+        interests.clearTag(visitor);
+        return new Profile(visitor, category, CHOICES, null);
     }
 
-    public record View(UUID eventId, String visitor, long productId, String category, long viewedAt) {}
+    public record View(UUID eventId, String visitor, long productId, String category, long viewedAt, String name) {}
 
     @Transactional
     public String report(long member, View view) {
         validate(view.visitor(), view.category());
+        if (view.name() != null && view.name().length() > 80) {
+            throw new IllegalArgumentException("商品名不能超过 80 个字符");
+        }
         if (view.eventId() == null || view.productId() <= 0 || view.viewedAt() <= 0
                 || view.viewedAt() > System.currentTimeMillis() + 5000) {
             throw new IllegalArgumentException("浏览事件编号、商品或时间无效");
@@ -53,6 +57,9 @@ public class InterestService {
         interests.initClock(view.visitor());
         if (interests.advance(view.visitor(), view.viewedAt()) == 0) return "stale";
         interests.put(view.visitor(), view.category());
+        String tag = Tags.infer(view.category(), view.name());
+        if (tag == null) interests.clearTag(view.visitor());
+        else interests.setTag(view.visitor(), tag);
         return "updated";
     }
 

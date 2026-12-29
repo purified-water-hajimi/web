@@ -2,6 +2,10 @@
 
 ## 12.29
 
+- 商品标签与同类投放。PlatformClient 随浏览事件上报商品名，Tags.java 使用双字符片段、二值 TF-IDF 与余弦相似度，在 9 类商品中识别 19 个用途或属性。移除类目字样，修复“原味即食燕麦”误受原粒样本影响的问题。
+- InterestService 和 InterestRepo 只在有效新事件中更新标签，管理员修改后清空。012_tags.sql 与 start-ad.cmd 兼容旧档案，临时库重复执行验证通过。Interests.vue 展示结果，docs/interests.json 同步响应字段。
+- AdRepository 与 DeliveryService 在审核、会员、素材和预算过滤后优先选择同类同标签广告。TagTest 新增 23 项，DeliveryTest 和 ViewTest 新增 4 项，platform.spec.js 增加跨站页面断言。check-feed.ps1 -Browser -Offline 最终通过 192 项 Java 和 10 项 Chrome 测试。现场演示和局限见知识点第 25 篇。
+
 - 四站隔离回归通过。check-feed.ps1 -Browser -Offline 完成 165 项 Java 测试和 10 项 Chrome 测试，含新增篮球检查。
 
 - 校正电商插画。ball.svg 复用圆形轮廓并裁切球缝，run.svg 让网点与鞋面共用路径。Shop.vue 等比显示商品，悬停时移动箭头。platform.spec.js 新增三个视口、篮球像素边界和减少动态效果的检查。

@@ -67,6 +67,8 @@ onMounted(search)
                 <div class="current">
                     <h2>{{ profile.visitor }}</h2>
                     <p>当前兴趣　<strong>{{ profile.category || '暂无档案' }}</strong></p>
+                    <p v-if="profile.tag">商品标签　{{ profile.tag }}</p>
+                    <small v-else-if="profile.category">暂无细分标签，按类目匹配</small>
                 </div>
                 <fieldset :disabled="busy">
                     <legend>选择兴趣类目</legend>

@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS interest_tags (
+    visitor VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+    tag VARCHAR(32) NOT NULL,
+    FOREIGN KEY (visitor) REFERENCES interests(visitor) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

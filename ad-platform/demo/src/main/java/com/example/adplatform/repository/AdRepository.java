@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import com.example.adplatform.domain.AdStatus;
 import com.example.adplatform.entity.Ad;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -41,9 +42,8 @@ public interface AdRepository extends JpaRepository<Ad, Long> {
               AND a.budget_amount - COALESCE(s.spent, 0) >= 0.01
               AND (a.creative_url LIKE 'https://_%' OR a.creative_url LIKE 'http://_%')
             ORDER BY (a.category = ?1) DESC, RAND()
-            LIMIT 1
             """, nativeQuery = true)
-    Optional<Ad> pick(String category, String general);
+    List<Ad> candidates(String category, String general, Pageable page);
 
     boolean existsByIdAndMerchantId(long id, long merchantId);
 

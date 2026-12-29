@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "广告平台兴趣档案",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "servers": [
     {
@@ -90,6 +90,12 @@
                       "example": "运动鞋",
                       "nullable": true
                     },
+                    "tag": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "跑步",
+                      "description": "从最新有效商品名推断的类目内标签"
+                    },
                     "choices": {
                       "type": "array",
                       "items": {
@@ -166,6 +172,11 @@
                       "type": "string",
                       "example": "运动鞋",
                       "nullable": true
+                    },
+                    "tag": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "手动保存后清空原商品标签"
                     },
                     "choices": {
                       "type": "array",
