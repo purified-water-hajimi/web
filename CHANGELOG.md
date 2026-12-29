@@ -1,5 +1,11 @@
 # 更新日志
 
+## 12.29
+
+- 四站页面改版。电商 Shop.vue 改为可筛选的插画货架，Seller.vue 可用本地 SVG 填入素材地址。News.vue 使用报刊分栏，Feed.vue 和 feed.css 强化作者与互动反馈。平台 App.vue、admin.css、ads.css 区分当前身份及表格操作。沿用 Vue 和 CSS，支持减少动态效果。
+- 新增可选的 demo/load.ps1 和 preview.sql。仅针对平台数据库，按账号所属会员添加示例广告与广告位。临时库重复导入验证通过，未向开发库写入数据。
+- platform.spec.js 新增移动货架筛选和示例素材加载检查。修复测试访客相互影响后，四站 Java 165 项、Chrome 9 个流程通过。见[页面与样例](docs/知识点/24-页面与样例.md)。
+
 ## 12.28
 
 - 合并 PR #13，在主分支 a7f49a2 完成四站联测。运行 `check-feed.ps1 -Browser -Offline`，使用四个临时 MySQL 库，Java 测试 160 项、Chrome 流程 7 个全部通过。
