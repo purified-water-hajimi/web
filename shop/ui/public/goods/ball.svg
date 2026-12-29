@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 560" width="600" height="560" preserveAspectRatio="xMidYMid meet">
+<defs>
+  <circle id="shell" cx="300" cy="267" r="204"/>
+  <clipPath id="skin"><use href="#shell"/></clipPath>
+  <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse">
+    <path d="M1.5 1.5h.1M4.5 4.5h.1" stroke="#642508" stroke-width="1.8" stroke-linecap="round" opacity=".38"/>
+  </pattern>
+  <radialGradient id="leather" cx=".32" cy=".25" r=".78">
+    <stop stop-color="#ffb54f"/><stop offset=".56" stop-color="#f97529"/><stop offset=".9" stop-color="#d34916"/><stop offset="1" stop-color="#b93614"/>
+  </radialGradient>
+</defs>
+<path fill="#f2c6cd" d="M0 0h600v560H0z"/>
+<ellipse cx="306" cy="478" rx="150" ry="12" fill="#ae5266" opacity=".3"/>
+<ellipse cx="302" cy="474" rx="72" ry="5" fill="#813347" opacity=".38"/>
+<use href="#shell" fill="url(#leather)"/>
+<use href="#shell" fill="url(#dots)"/>
+<g clip-path="url(#skin)">
+  <path transform="rotate(-24 300 267)" d="M300 43V491M75 267H525M143 95C250 163 250 371 143 439M457 95C350 163 350 371 457 439" fill="none" stroke="#24211f" stroke-width="9"/>
+</g>
+<use href="#shell" stroke="#24211f" stroke-width="5" fill="none"/>
+</svg>

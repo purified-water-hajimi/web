@@ -105,7 +105,7 @@ onMounted(() => run(load))
 
 <template>
     <header><div class="bar">
-        <h1><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#ff593c" d="M3 18Q2 2 21 3Q40 3 37 22Q34 37 17 34L5 39L7 29Q3 25 3 18"/><path fill="white" d="M11 16h17v9H11zM14 10h11v4H14z"/></svg>拾刻</h1>
+        <h1><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#de4326" d="M3 18Q2 2 21 3Q40 3 37 22Q34 37 17 34L5 39L7 29Q3 25 3 18"/><path fill="white" d="M11 16h17v9H11zM14 10h11v4H14z"/></svg>拾刻</h1>
         <input type="search" v-model="search" placeholder="搜索动态、作者或话题" aria-label="搜索动态">
         <label>当前访客 <select v-model="visitor" @change="switchUser" :disabled="busy">
             <option v-for="id in ['demo-a','demo-b','demo-c','demo-d']" :key="id">{{ id }}</option>
@@ -114,6 +114,7 @@ onMounted(() => run(load))
     <main>
         <section>
             <form class="card write" @submit.prevent="publish">
+                <div class="author"><span>{{ visitor.slice(-1).toUpperCase() }}</span>{{ visitor }}</div>
                 <textarea v-model="body" maxlength="280" aria-label="动态内容" placeholder="此刻，想分享点什么？" :disabled="busy"></textarea>
                 <div class="tools">
                     <select aria-label="选择配图" v-model="art" :disabled="busy">
@@ -165,7 +166,7 @@ onMounted(() => run(load))
                     <i>{{ i+1 }}</i>{{ tag }}<small>{{ n }} 条</small>
                 </button>
             </div>
-            <p>拾刻 · 图文社区演示站</p>
+            <p>拾刻 · 图文社区</p>
         </aside>
     </main>
 </template>

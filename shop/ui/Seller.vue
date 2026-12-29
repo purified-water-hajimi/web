@@ -1,4 +1,5 @@
 <script setup>
+import { picture } from './goods'
 import { ref, onMounted } from 'vue'
 
 document.title = '商家后台 · 日日选物'
@@ -14,6 +15,7 @@ const draft = ref({})
 const promo = ref(null)
 const preview = ref('')
 const form = ref(null)
+const origin = location.origin
 const labels = { PENDING: '待审核', APPROVED: '已通过', REJECTED: '已拒绝' }
 const panel = ref(null)
 const item = ref(null)
@@ -228,6 +230,8 @@ onMounted(() => run(init))
                 <fieldset :disabled="busy">
                     <label>素材地址<input v-model.trim="promo.url" type="url" required maxlength="500"
                         placeholder="https://example.org/ad.jpg" @input="preview = ''"></label>
+                    <button v-if="picture(promo.item.category)" type="button" class="sample"
+                        @click="promo.url = preview = origin + picture(promo.item.category)">使用类目示例图</button>
                     <img v-if="preview" :src="preview" alt="素材预览" referrerpolicy="no-referrer">
                     <label>广告预算（元）<input v-model="promo.budget" type="number" required
                         min="0.01" max="9999999999.99" step="0.01" placeholder="例如 30.50"></label>
@@ -241,7 +245,7 @@ onMounted(() => run(init))
 </template>
 
 <style scoped>
-dialog { width:min(420px,90vw); padding:0; border:none; border-radius:16px; color:inherit; overflow-wrap:anywhere }
+dialog { width:min(420px,90vw); padding:0; border:none; border-radius:5px; color:inherit; overflow-wrap:anywhere }
 dialog::backdrop { background:#102d27aa }
 dialog.reviews { box-sizing:border-box; padding:24px }
 .record { border-top:1px solid #dde5de; padding:16px 0 }
@@ -254,7 +258,7 @@ dialog img { max-width:100%; max-height:160px }
 header { width:100%; gap:16px; flex-wrap:wrap; margin-bottom:30px }
 a { margin-left:auto; color:#28594b }
 .grid { display:grid; grid-template-columns:310px 1fr; gap:24px; align-items:start; margin-top:24px }
-form,ul { background:white; border:1px solid #dde5de; border-radius:16px; padding:24px; margin:0; min-width:0 }
+form,ul { background:white; border:1px solid #dde5de; border-radius:5px; padding:24px; margin:0; min-width:0 }
 .login { max-width:360px; margin:9vh auto }
 fieldset { border:none; margin:0; padding:0; min-width:0 }
 h2 { margin-top:0 }
@@ -262,7 +266,7 @@ label,small { display:block }
 label { margin:16px 0 }
 input,select { box-sizing:border-box; padding:10px; font:inherit; width:100%; margin:5px 0 0; border:1px solid #bdcdc3; border-radius:6px }
 button { border:1px solid #bacbc0; border-radius:8px; padding:8px 12px; background:white; text-align:center }
-.primary { background:#205845; color:white; margin-right:8px }
+.primary { background:#21241e; color:white; margin-right:8px }
 li { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:15px 0 }
 li + li { border-top:1px solid #e2e9e5 }
 li div { flex:1; min-width:120px; overflow-wrap:anywhere }
@@ -270,4 +274,8 @@ li strong { font-size:17px; margin:0 }
 li span { color:#187049; font-size:14px; min-height:0; padding:3px 8px; margin:0 }
 li .off,[role=alert] { color:#99382e }
 @media(max-width:800px) { .grid { grid-template-columns:1fr } form,ul { padding:16px } }
+.sample { display:block; margin:0 0 12px; background:#d6f471; border-color:#21241e }
+form,ul { border-top:3px solid #24281c }
+.primary:hover { color:#d6f471 }
+button { border-radius:4px }
 </style>

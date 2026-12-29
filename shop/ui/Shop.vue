@@ -1,5 +1,6 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { picture } from './goods'
 
 const visitor = ref('demo-a')
 const items = ref([])
@@ -12,7 +13,9 @@ const notes = new Map([
     ['室内外训练篮球', '标准七号球，细纹表面，适合日常训练。'],
     ['原味即食燕麦', '独立小包装，加入温牛奶即可享用。']
 ])
-const icons = { 运动鞋:'👟', 衣服:'👕', 篮球:'🏀', 燕麦:'🥣', 裤子:'👖', 方便面:'🍜', 坚果:'🥜', 收纳箱:'📦', 咖啡机:'☕' }
+const filter = ref('')
+const groups = computed(() => [...new Set(items.value.map(p => p.category))])
+const stock = computed(() => items.value.filter(p => !filter.value || p.category === filter.value))
 
 onMounted(async () => {
     try {
@@ -46,7 +49,7 @@ async function open(item) {
 
 <template>
     <header>
-        <b>日日选物</b>
+        <b class="mark">日日选物</b>
         <a href="/seller">商家后台</a>
         <label>当前访客
             <select v-model="visitor" :disabled="busy" @change="detail = null">
@@ -57,11 +60,19 @@ async function open(item) {
     <main>
         <p v-if="error" role="alert">{{ error }}</p>
         <template v-if="!detail">
-            <h1>日常好物</h1>
-            <p>{{ items.length }} 件在售商品</p>
-            <section>
-                <button v-for="item in items" :key="item.id" :disabled="busy" @click="open(item)">
-                    <span aria-hidden="true">{{ icons[item.category] || '📦' }}</span>
+            <div class="title">
+                <h1>日常好物<sup>{{ stock.length }}</sup></h1>
+                <select aria-label="商品分类" v-model="filter">
+                    <option value="">全部分类</option>
+                    <option v-for="group in groups" :key="group">{{ group }}</option>
+                </select>
+            </div>
+            <section aria-label="商品货架">
+                <button v-for="item in stock" :key="item.id" :disabled="busy" @click="open(item)">
+                    <span class="print">
+                        <img v-if="picture(item.category)" :src="picture(item.category)" alt="">
+                        <i v-else>{{ item.category }}</i>
+                    </span>
                     <small>{{ item.category }}</small>
                     <strong>{{ item.name }}</strong>
                     <em>¥ {{ item.price }}</em>
@@ -72,7 +83,10 @@ async function open(item) {
         <template v-else>
             <button class="back" @click="detail = null">‹ 全部商品</button>
             <article>
-                <span aria-hidden="true">{{ icons[detail.product.category] || '📦' }}</span>
+                <span class="print">
+                    <img v-if="picture(detail.product.category)" :src="picture(detail.product.category)" alt="">
+                    <i v-else>{{ detail.product.category }}</i>
+                </span>
                 <div>
                     <small>{{ detail.product.category }}</small>
                     <h1>{{ detail.product.name }}</h1>
@@ -86,27 +100,53 @@ async function open(item) {
 </template>
 
 <style>
-body { margin: 0; background: #faf9f5; color: #203c35; font: 16px/1.6 "Microsoft YaHei", sans-serif; }
-header, main { width: min(90%, 1080px); margin: auto; }
-header { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 22px 0; border-bottom: 1px solid #d5dcd5; }
-header a { color: inherit; }
-strong, h1 { overflow-wrap: anywhere; }
-b { font-size: 22px; letter-spacing: 3px; }
-select, button { cursor: pointer; color: inherit; font: inherit; }
-select { padding: 5px 10px; border-radius: 6px; margin-left: 6px; background: white; }
-main { margin-block: 44px; }
-h1, p { margin: 6px 0; }
-p, small { color: #51675e; }
-section, article { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); gap: 20px; margin: 30px 0; }
-button { background: white; border: 1px solid #e6e7df; border-radius: 14px; padding: 14px; text-align: left; }
-button:hover { border-color: #32685c; }
-button:disabled { cursor: progress; }
-span { background: #e3ede9; display: grid; place-items: center; min-height: 190px; border-radius: 9px; font-size: 92px; margin-bottom: 15px; }
-button:nth-child(even) span { background: #f6ebd8; }
-strong, em { display: block; font-size: 18px; }
-em { color: #9f4423; font-style: normal; margin-top: 8px; }
-article span { min-height: 300px; font-size: 135px; }
-article div { align-self: center; }
-[role=status] { font-size: 14px; margin-top: 26px; }
-.back { background: none; border: none; padding: 0; }
+body { margin:0; background:#faf9f5; color:#21241e; font:16px/1.55 "Microsoft YaHei",sans-serif }
+header,main { width:min(92%,1380px); margin:auto }
+header,.title { display:flex; align-items:center; gap:18px; flex-wrap:wrap }
+header { padding:20px 0; border-bottom:2px solid; justify-content:space-between }
+header a { color:inherit; margin-left:auto; text-underline-offset:5px }
+header b { font-size:24px; letter-spacing:-1px }
+header b:before { content:""; display:inline-block; width:22px; height:21px; border:3px solid; margin-right:9px; vertical-align:-4px; transform:skew(-12deg); background:linear-gradient(transparent 42%,#21241e 42% 57%,transparent 57%),#d6f471 }
+button,select { cursor:pointer; font:inherit; color:inherit }
+select { padding:6px 12px; border:1px solid; background:transparent; margin-left:5px }
+main { margin-block:38px }
+.title { justify-content:space-between; align-items:baseline }
+main h1 { font-size:clamp(38px,6.3vw,94px); margin:0; line-height:1.14; letter-spacing:-.065em; overflow-wrap:anywhere }
+sup { font:600 20px monospace; vertical-align:top; padding-left:10px; letter-spacing:0 }
+main section, main article { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:32px 15px; margin:32px 0 }
+main button { background:none; padding:0; border:0; text-align:left }
+main section button { position:relative; align-self:start }
+.print { background:#e2e2d8; display:grid; place-items:center; overflow:hidden; aspect-ratio:600/560; margin-bottom:16px }
+.print i { font-size:2rem; font-weight:900; transform:rotate(-12deg); border-block:3px solid; padding:.25em }
+.print img { display:block; width:100%; height:100%; object-fit:contain }
+main section button:after { content:'↗'; position:absolute; right:10px; top:10px; font:26px/36px Arial; width:36px; text-align:center }
+main section button:is(:hover,:focus-visible):after { background:#202220; color:white }
+main section button:is(:hover,:focus-visible) strong { text-decoration:underline; text-underline-offset:4px }
+main small,main p { color:#636357 }
+main strong,main em { display:block; overflow-wrap:anywhere; font-size:clamp(16px,1.5vw,22px) }
+main em { font:600 18px/2 monospace }
+main article { grid-template-columns:1fr 1fr; align-items:center; gap:5% }
+main article h1 { font-size:clamp(30px,4vw,61px); margin-block:18px }
+main [role=status] { padding-block:15px; border-top:1px solid #c5c5b9; font-size:14px }
+:focus-visible { outline:3px solid #274be0; outline-offset:4px }
+@media(prefers-reduced-motion:no-preference) {
+    main section button:after { transition:transform .2s ease-out, background-color .2s, color .2s }
+    main section button:is(:hover,:focus-visible):after { transform:translate(3px,-3px) }
+    main article,main section button { animation:arrive .35s ease-out both }
+    main section button:nth-child(2) { animation-delay:45ms }
+    main section button:nth-child(3) { animation-delay:90ms }
+    main section button:nth-child(4) { animation-delay:135ms }
+    @keyframes arrive { from { opacity:0; transform:translateY(14px) } }
+}
+@media(max-width:900px) { main section { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:600px) {
+    header { gap:10px; font-size:14px }
+    header b { font-size:20px }
+    main article { display:block }
+    main { margin-top:24px }
+    main section { gap:20px 10px; margin-top:22px }
+    main section button:after { font-size:18px; right:6px; top:6px; width:28px; line-height:28px }
+    .title { gap:8px }
+    .title select { font-size:14px }
+}
 </style>

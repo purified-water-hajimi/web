@@ -34,7 +34,7 @@ onMounted(async () => {
     <header :class="{ admin }">
         <a class="brand" :href="admin ? links[0][0] : media ? path : '/advertiser/ads'">
             <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">
-                <rect width="30" height="30" rx="8" fill="currentColor"/>
+                <rect width="30" height="30" rx="4" fill="#375cff"/>
                 <path d="M6 13h5l11-5v14l-11-5H6zM11 17l2 6" stroke="white" stroke-width="2" stroke-linejoin="round"/>
             </svg>
             广告投放平台
@@ -43,7 +43,7 @@ onMounted(async () => {
             <a v-for="[url, label] in links" :key="url" :href="url"
                :aria-current="path === url ? 'page' : null">{{ label }}</a>
         </nav>
-        <span v-else>{{ user }}</span>
+        <span class="account"><i>{{ admin ? '管理员' : media ? '媒体' : '投放商' }}</i>{{ user }}</span>
     </header>
     <main v-if="error"><p class="error" role="alert">{{ error }}</p></main>
     <main v-else-if="!user" role="status">正在加载…</main>

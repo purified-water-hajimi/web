@@ -19,6 +19,64 @@ const admin = browser => open(browser, 'admin', process.env.AD_INIT_ADMIN)
 const merchant = browser => open(browser, 'merchant', process.env.AD_INIT_FIRST)
 
 if (process.env.SHOP_TEST_URL) {
+    test('篮球海报等比显示，球缝经过圆心且不越界', async ({ page }) => {
+        await page.goto('http://127.0.0.1:18653/')
+        await page.getByLabel('商品分类').selectOption('篮球')
+        const img = page.getByRole('region', { name: '商品货架' }).locator('img')
+        for (const width of [375, 768, 1440]) {
+            await page.setViewportSize({ width, height: 900 })
+            const gap = await img.evaluate(async el => {
+                await el.decode()
+                const box = el.getBoundingClientRect()
+                return Math.abs(box.width * 560 / 600 - box.height)
+            })
+            expect(gap).toBeLessThan(1)
+        }
+        const shape = await img.evaluate(el => {
+            const pad = document.createElement('canvas')
+            pad.width = 600
+            pad.height = 560
+            const ctx = pad.getContext('2d')
+            ctx.drawImage(el, 0, 0)
+            const pixels = ctx.getImageData(0, 0, 600, 560).data
+            const dark = (x, y) => pixels[(y * 600 + x) * 4] < 65
+            let radius = 0
+            for (let y = 0; y < 560; y++) {
+                for (let x = 0; x < 600; x++) {
+                    if (dark(x, y)) radius = Math.max(radius, Math.hypot(x - 299.5, y - 266.5))
+                }
+            }
+            return { center: dark(300, 267), radius }
+        })
+        expect(shape.center).toBe(true)
+        expect(shape.radius).toBeCloseTo(206.5, 0)
+        const card = page.getByRole('region', { name: '商品货架' }).getByRole('button')
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await card.hover()
+        await expect(img).toHaveCSS('transform', 'none')
+        await expect(img).toHaveCSS('object-fit', 'contain')
+        expect(await card.evaluate(el => getComputedStyle(el, '::after').transform)).toBe('none')
+    })
+
+    test('移动货架按类目筛选，详情使用本地商品图', async ({ browser }) => {
+        const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+        await page.goto('http://127.0.0.1:18653/')
+        const filter = page.getByLabel('商品分类')
+        await page.getByLabel('当前访客').selectOption('demo-d')
+        await filter.selectOption('运动鞋')
+        const shelf = page.getByRole('region', { name: '商品货架' })
+        await expect(shelf.getByRole('button')).toHaveCount(1)
+        await expect(shelf.locator('img')).toHaveJSProperty('complete', true)
+        await expect.poll(() => shelf.locator('img').evaluate(el => el.naturalWidth)).toBeGreaterThan(0)
+        await shelf.getByRole('button').click()
+        await expect(page.getByRole('status')).toContainText('浏览已上报')
+        await page.getByText('全部商品', { exact: false }).click()
+        await filter.selectOption('')
+        await expect(shelf.getByRole('button')).toHaveCount(4)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+        await page.close()
+    })
+
     test('商家登录、商品增改、上下架及退出', async ({ browser }) => {
         test.setTimeout(60000)
         const page = await browser.newPage()
@@ -47,6 +105,12 @@ if (process.env.SHOP_TEST_URL) {
         await expect(row).toContainText('在售')
         await store.reload()
         await expect(store.getByText('巴旦木试吃装')).toBeVisible()
+        const shoe = page.getByRole('listitem').filter({ hasText: '轻量网面跑鞋' })
+        await shoe.getByText('创建广告').click()
+        await page.getByRole('button', { name: '使用类目示例图' }).click()
+        await expect(page.getByLabel('素材地址')).toHaveValue(base + 'goods/run.svg')
+        await expect.poll(() => page.getByAltText('素材预览').evaluate(el => el.naturalWidth)).toBeGreaterThan(0)
+        await page.getByRole('button', { name: '取消', exact: true }).click()
         await page.route(image + '*', route => route.fulfill({
             contentType: 'image/svg+xml',
             body: '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30"><rect width="60" height="30"/></svg>'
