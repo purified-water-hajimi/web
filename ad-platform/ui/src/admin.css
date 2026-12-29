@@ -2,12 +2,13 @@ header.admin { flex-wrap: wrap; padding-block: 0; }
 header.admin .brand { padding-block: 16px; }
 nav { display: flex; gap: 24px; }
 nav a { color: var(--muted); text-decoration: none; font-weight: 600; }
-header nav a { padding: 18px 2px 15px; border-bottom: 3px solid transparent; }
-nav a[aria-current] { color: var(--brand); border-color: currentColor; }
-.tabs { gap: 0; background: #e3ebee; border-radius: 8px; padding: 4px; }
+header nav a { color:#c8d1e6; padding: 18px 2px 15px; border-bottom: 3px solid transparent; }
+header nav a:hover, header nav a[aria-current] { color:white; border-color:#92adff }
+.tabs a[aria-current] { color:var(--brand) }
+.tabs { gap: 0; background: #e5e8f1; border-radius: 5px; padding: 4px; }
 .tabs a { padding: 6px 20px; border-radius: 5px; }
 .tabs a[aria-current] { background: white; box-shadow: 0 1px 3px #152c3d26; }
-.on { color: var(--brand); }
+.on { color:#137254 }
 .off, .controls summary { color: var(--danger); }
 .controls { width: 28%; text-align: right; }
 .controls summary { padding: 8px 0; font-weight: 600; text-decoration: none; }
@@ -23,7 +24,9 @@ nav a[aria-current] { color: var(--brand); border-color: currentColor; }
 }
 @media (max-width: 660px) {
     header { gap: 0; }
-    header nav { width: 100%; }
+    header nav { order:3; width:100%; justify-content:space-between; gap:8px }
+    .account { max-width:40%; font-size:12px }
+    .account i { display:none }
     header nav a { padding-block: 6px 10px; }
     .controls { width: auto; grid-row: 2; grid-column: 2; }
     .controls:has(details[open]) { grid-column: 1 / -1; grid-row: 3; }

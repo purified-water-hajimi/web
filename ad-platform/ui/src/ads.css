@@ -1,38 +1,49 @@
 :root {
-    --ink: #152c3d;
-    --muted: #506579;
-    --line: #d7e1e7;
-    --brand: #006768;
+    --ink: #181e2b;
+    --muted: #596478;
+    --line: #dce0e9;
+    --brand: #2849cb;
     --danger: #a63229;
     font: 15px/1.6 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
     color: var(--ink);
-    background: #f3f6f8;
+    background: #f6f7fa;
 }
 
 * { box-sizing: border-box; }
 body, h1, h2, p { margin: 0; }
 a, summary { color: var(--brand); text-underline-offset: 4px; cursor: pointer; }
-a:hover, summary:hover { color: #003f42; }
+a:hover, summary:hover { color: #1939af; }
 button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid #148a93; outline-offset: 3px; }
 header, .heading, .brand, .filter, .actions { display: flex; align-items: center; gap: 12px; }
 header, .heading { justify-content: space-between; }
 header {
     padding: 17px max(5vw, (100% - 1180px) / 2);
-    background: white;
-    border-bottom: 1px solid var(--line);
-    color: var(--muted);
+    background: #141b2d;
+    color: #f1f5ff;
 }
+.account { display:flex; gap:12px; align-items:center; overflow-wrap:anywhere; font-size:14px }
+.account i { color:#bbc5df; font-style:normal; border-right:1px solid #546079; padding-right:12px; white-space:nowrap }
+header .brand,header .brand:hover { color:white }
 .brand { font-size: 18px; font-weight: 700; text-decoration: none; }
 main { width: min(90%, 1180px); margin: 42px auto; }
 .heading { flex-wrap: wrap; margin-bottom: 24px; }
 h1 { font-size: clamp(26px, 3vw, 32px); }
 h2 { font-size: 20px; overflow-wrap: anywhere; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; gap: 30px; }
-.listing, .panel { background: white; border: 1px solid var(--line); border-radius: 12px; }
+.listing, .panel { background: white; border: 1px solid var(--line); border-radius: 5px; }
 table { width: 100%; border-spacing: 0; text-align: left; font-size: 14px; }
-td, th { padding: 20px 16px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-thead th { color: var(--muted); font-weight: 500; padding-block: 14px; }
+td, th { padding: 17px 16px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+thead th { color: #475166; font-weight: 600; padding-block: 12px; background:#edf0f6 }
+tbody { font-variant-numeric:tabular-nums }
+tbody tr:not(.saved):hover { background:#f3f6ff }
+tbody th small { margin-top:4px }
+.APPROVED, .success { color:#137254 }
+@media(prefers-reduced-motion:no-preference) {
+    button,tbody tr { transition:background-color .16s ease }
+    dialog[open] { animation:pop .2s ease-out }
+    @keyframes pop { from { transform:translateY(8px); opacity:0 } }
+}
 tbody th { width: 28%; font-size: 15px; }
 tbody tr:last-child > * { border-bottom: 0; }
 small { display: block; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -43,12 +54,12 @@ details p { text-align: left; margin-top: 8px; }
 .status { white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; }
 .status::before { content: ""; height: 8px; width: 8px; border-radius: 50%; background: currentColor; }
 .REJECTED, .review p, .error, #ad-creative-url-feedback { color: var(--danger); }
-.APPROVED, .success { color: var(--brand); }
+
 .PENDING { color: #8a5500; }
 .empty { text-align: center; padding: 48px 16px; }
 .success, .saved { background: #e2f5ef; }
 .error, .review { background: #fff1ee; }
-.success, .error { padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; }
+.success, .error { padding: 12px 16px; border-radius: 4px; margin-bottom: 16px; }
 .panel { padding: 24px; border-top: 4px solid var(--brand); }
 .panel form { display: grid; gap: 18px; margin-top: 20px; }
 .panel .error { margin: 0; }
@@ -57,9 +68,9 @@ input, button, select { padding: 9px 12px; background: white; border: 1px solid 
 input { width: 100%; min-width: 0; }
 button:disabled, input:disabled { cursor: wait; }
 button { cursor: pointer; padding-inline: 20px; font-weight: 600; }
-button:hover { background: #edf6f5; }
+button:hover { background: #edf1ff; }
 .primary { flex: 1; background: var(--brand); border-color: var(--brand); color: white; }
-.primary:hover { background: #004c4e; }
+.primary:hover { background: #1939af; }
 button:disabled { opacity: .65; cursor: progress; }
 #ad-creative-url-feedback:not(:empty) { margin-top: 6px; font-size: 14px; }
 .editing { max-width: 600px; }
