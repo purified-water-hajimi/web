@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>领奖异常复盘练习</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f4ed;color:#18332e;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(94%,900px);margin:32px auto}
+header{display:flex;justify-content:space-between;border-bottom:2px solid;padding-bottom:10px;font-size:14px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.2;margin:26px 0 12px}
+h2{font-size:19px;margin:0 0 10px}
+section{background:white;padding:clamp(16px,3vw,28px);border:1px solid #d3dbd2;margin:18px 0}
+button,select,textarea{font:inherit;border:1px solid #66847b;border-radius:4px;max-width:100%;padding:7px 13px;color:inherit;background:white}
+button,select,label{cursor:pointer}
+button:not(#reset){background:#135647;color:white}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #da733d;outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:10px}
+dl{display:flex;background:#edf3ea;padding:18px 0;justify-content:space-around;text-align:center}
+dt{font-size:14px}dd{margin:0;font:bold 28px/1.5 monospace}
+label{display:block;margin:8px 0}
+input{accent-color:#135647}
+textarea{width:100%;height:315px;resize:vertical;font-size:15px}
+small{color:#52645c}
+#note{font-weight:bold}
+</style>
+<main>
+<header><b>测试设计练习　01</b><span>离线模拟数据</span></header>
+<h1>弹了两次，钱也发了两次吗？</h1>
+<p>同一账号每个服务器自然日领一次 100 金币。每次发奖只应显示一次成功提示。初始余额 500，无其他交易。两台设备同时点击领取。</p>
+<section>
+<h2>1　选一组证据</h2>
+<nav><select aria-label="测试样本"><option value="0">样本 A</option><option value="1">样本 B</option><option value="2">样本 C</option></select>
+<button id="run">查看模拟记录</button><button id="reset">重置</button></nav>
+<dl><div><dt>设备甲成功弹窗</dt><dd id="pop">—</dd></div><div><dt>发奖流水数</dt><dd id="count">—</dd></div><div><dt>重登后余额</dt><dd id="balance">—</dd></div></dl>
+<p id="trace" aria-live="polite">先自己写下预期余额和流水笔数，再查看记录。</p>
+</section>
+<section>
+<h2>2　你会怎么定性？</h2>
+<label><input type="radio" name="type" value="money"> 重复发奖，涉及游戏经济</label>
+<label><input type="radio" name="type" value="ui"> 重复弹窗，余额正确</label>
+<label><input type="radio" name="type" value="ok"> 本组证据符合需求</label>
+<button id="judge" disabled>核对判断</button>
+<p id="note" role="status"></p>
+</section>
+<section>
+<h2>3　练习填写测试记录</h2>
+<p>先尝试自己写，判断正确后可展开参考答案。练习内容只保留在当前页面。切换样本前请复制需要保留的文字。</p>
+<textarea id="draft" aria-label="我的记录" placeholder="标题、版本与环境、前置条件、操作步骤、预期、实际、证据、影响、复测"></textarea>
+<details id="answer" hidden><summary>展开参考记录</summary><textarea readonly id="report" aria-label="参考记录"></textarea></details>
+<small>这里无法向真实缺陷系统提交，也不模拟真实网络性能。</small>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id)
+const select = document.querySelector('select')
+const samples = [
+    [2,1,600,'ui','同一设备重复弹出领取成功，余额只增加一次','乙提示已领取。甲对同一笔奖励显示了两次成功。'],
+    [1,2,700,'money','双端同时领取导致同一轮重复发奖','甲乙各提示成功，出现两笔不同的发奖流水。'],
+    [1,1,600,'ok','双端同时领取验证通过','甲提示成功，乙提示已领取。']
+]
+let active = false
+function reset() {
+    active = false
+    for (const key of ['pop','count','balance']) $(key).textContent='—'
+    for (const el of document.querySelectorAll('input')) el.checked=false
+    $('trace').textContent='先自己写下预期余额和流水笔数，再查看记录。'
+    $('draft').value=$('report').value=$('note').textContent=''
+    $('answer').open=false
+    $('answer').hidden=$('judge').disabled=true
+}
+select.onchange=reset
+$('reset').onclick=reset
+$('run').onclick=()=>{
+    const [pop,n,amt,,,detail]=samples[select.value]
+    $('pop').textContent=pop
+    $('count').textContent=n
+    $('balance').textContent=amt
+    $('trace').textContent=detail+' 同一账号、同一轮次。流水编号 '+(n===2?'R01、R02':'R01')+'，每笔 +100。'
+    active=true
+    $('judge').disabled=false
+}
+$('judge').onclick=()=>{
+    if(!active)return
+    const [pop,n,amt,type,title]=samples[select.value]
+    const choice=document.querySelector('input:checked')?.value
+    $('answer').hidden=true
+    if(choice!==type){
+        $('note').textContent=choice?'再看一眼。把 500 加上流水总额，与重登余额对比，再数同一设备的成功弹窗。':'请先选择一个判断。'
+        return
+    }
+    $('note').textContent='判断正确。'+title+'。'
+    $('answer').hidden=false
+    $('report').value=[
+        '【模拟练习】'+title,
+        '环境：教学样本 '+select.selectedOptions[0].textContent+'，无真实游戏构建。',
+        '前置：同账号双端在线，今日未领，余额 500，无其他交易。',
+        '步骤：两端打开活动，同时点击领取。记录提示，查询该轮流水，重新登录核对余额。',
+        '预期：只发 1 次，余额 600，成功方只弹一次成功提示。',
+        '实际：甲弹窗 '+pop+' 次，流水 '+n+' 笔，余额 '+amt+'。',
+        '证据：'+$('trace').textContent,
+        type==='ok'?'结论：本组通过，不提交 Bug。':'影响：'+(type==='ui'?'可能误导玩家判断到账数量。':'破坏奖励限额，建议优先排查。'),
+        '后续：在真实测试服记录构建号、服务端时间和复现次数，再验证单端、双端和重连。'
+    ].join('\n')
+}
+</script>
+</html>
