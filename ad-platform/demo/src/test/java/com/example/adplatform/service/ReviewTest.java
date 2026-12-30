@@ -29,23 +29,23 @@ class ReviewTest {
     void approvesOnce() {
         long adId = insertPendingAd();
 
-        assertTrue(reviewSvc.approve(adId));
+        assertTrue(reviewSvc.approve(adId, 0));
 
         String status = jdbc.queryForObject(
                 "SELECT status FROM ads WHERE id = ?", String.class, adId);
         assertEquals("APPROVED", status);
 
-        assertFalse(reviewSvc.approve(adId));
-        assertFalse(reviewSvc.reject(adId, "重复审核"));
+        assertFalse(reviewSvc.approve(adId, 0));
+        assertFalse(reviewSvc.reject(adId, 0, "重复审核"));
     }
 
     @Test
     void keepsFirstReason() {
         long adId = insertPendingAd();
 
-        assertTrue(reviewSvc.reject(adId, "  图片未显示完整商品  "));
-        assertFalse(reviewSvc.reject(adId, "另一条原因"));
-        assertFalse(reviewSvc.approve(adId));
+        assertTrue(reviewSvc.reject(adId, 0, "  图片未显示完整商品  "));
+        assertFalse(reviewSvc.reject(adId, 0, "另一条原因"));
+        assertFalse(reviewSvc.approve(adId, 0));
 
         assertEquals("REJECTED", jdbc.queryForObject(
                 "SELECT status FROM ads WHERE id = ?", String.class, adId));
@@ -62,7 +62,7 @@ class ReviewTest {
         assertTrue(reviewSvc.findPendingAds().stream()
                 .anyMatch(ad -> ad.name().equals(name)));
 
-        assertTrue(reviewSvc.approve(adId));
+        assertTrue(reviewSvc.approve(adId, 0));
 
         assertFalse(reviewSvc.findPendingAds().stream()
                 .anyMatch(ad -> ad.name().equals(name)));

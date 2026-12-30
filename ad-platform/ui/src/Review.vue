@@ -20,7 +20,9 @@ async function review(row, action) {
     busy.value = true
     error.value = msg.value = ''
     try {
-        const data = await post('/admin/ads/' + row.id + '/' + action, { reason: row.reason })
+        const data = await post('/admin/ads/' + row.id + '/' + action, {
+            version: row.version, reason: action === 'reject' ? row.reason : undefined
+        })
         msg.value = data.message
         remove(row)
     } catch (err) {

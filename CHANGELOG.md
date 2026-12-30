@@ -2,6 +2,10 @@
 
 ## 12.29
 
+- 修复审核页面跨轮次误操作风险。013_review_version.sql 为原广告补版本 0，重复迁移验证已有版本 2 不变。AdRepository 按编号、待审核状态和版本执行条件更新，批准、拒绝、重提均递增。PendingAd、Review.vue、ReviewApi 与 AdReviewService 传递并检查版本。旧审核客户端需要刷新。
+- 新增 RaceTest 两线程竞争和旧页面测试，AdminMvcTest 验证无效版本与冲突，platform.spec.js 验证两位管理员先填写后冲突的界面反馈。check-ad.ps1 -Offline -Load 复测通过 172 项平台 Java 测试、7 个浏览器流程及 1 个 JMeter 联测。本次未重跑其余三站。
+- review.jmx 与 votes.spec.js 调用真实隔离平台。首轮循环配置导致超时，修正后 8 个并发请求只有一次批准，7 次冲突，商家页结果正确。Burp Suite 手工观察未执行，步骤与游戏测试面试案例见知识点第 26 篇。
+
 - 商品标签与同类投放。PlatformClient 随浏览事件上报商品名，Tags.java 使用双字符片段、二值 TF-IDF 与余弦相似度，在 9 类商品中识别 19 个用途或属性。移除类目字样，修复“原味即食燕麦”误受原粒样本影响的问题。
 - InterestService 和 InterestRepo 只在有效新事件中更新标签，管理员修改后清空。012_tags.sql 与 start-ad.cmd 兼容旧档案，临时库重复执行验证通过。Interests.vue 展示结果，docs/interests.json 同步响应字段。
 - AdRepository 与 DeliveryService 在审核、会员、素材和预算过滤后优先选择同类同标签广告。TagTest 新增 23 项，DeliveryTest 和 ViewTest 新增 4 项，platform.spec.js 增加跨站页面断言。check-feed.ps1 -Browser -Offline 最终通过 192 项 Java 和 10 项 Chrome 测试。现场演示和局限见知识点第 25 篇。

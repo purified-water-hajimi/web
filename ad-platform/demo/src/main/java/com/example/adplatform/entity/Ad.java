@@ -22,6 +22,13 @@ public class Ad {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "review_version", nullable = false)
+    private long version;
+
+    public long getVersion() {
+        return version;
+    }
+
     @Column(name = "merchant_id", nullable = false)
     private Long merchantId;
 

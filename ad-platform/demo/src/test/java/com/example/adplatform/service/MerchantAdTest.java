@@ -37,7 +37,7 @@ class MerchantAdTest {
         var key = java.util.UUID.randomUUID();
         var ad = adSvc.submitProduct(1L, key, 77, "上新", IMG, BUDGET, "篮球");
         long id = ad.adId();
-        assertEquals(1, ads.rejectPendingAd(id, "换图"));
+        assertEquals(1, ads.rejectPendingAd(id, 0, "换图"));
         assertEquals(IMG, adSvc.reviews(1L, 77).getFirst().imgUrl());
         long count = ads.count();
         assertFalse(adSvc.resubmitAd(1L, id, 78L, IMG, BigDecimal.ONE));
@@ -68,7 +68,7 @@ class MerchantAdTest {
     void readsApproval() {
         var key = java.util.UUID.randomUUID();
         var ad = adSvc.submitProduct(1L, key, 87654322L, "上新", IMG, BUDGET, "篮球");
-        assertEquals(1, ads.approvePendingAd(ad.adId()));
+        assertEquals(1, ads.approvePendingAd(ad.adId(), 0));
         var row = adSvc.reviews(1L, 87654322L).getFirst();
         assertEquals("APPROVED", row.status().name());
         assertEquals(BUDGET, row.budget());
@@ -153,7 +153,7 @@ class MerchantAdTest {
         assertFalse(adSvc.resubmitAd(1L, id, IMG, BUDGET));
         assertEquals(pending, read(id));
 
-        assertEquals(1, ads.approvePendingAd(id));
+        assertEquals(1, ads.approvePendingAd(id, 0));
         Snapshot approved = read(id);
         assertFalse(adSvc.resubmitAd(1L, id, IMG, BUDGET));
         assertEquals(approved, read(id));
@@ -171,7 +171,7 @@ class MerchantAdTest {
 
     private Ad rejected(long merchantId) {
         Ad ad = AdFixture.pending(ads, merchantId);
-        assertEquals(1, ads.rejectPendingAd(ad.getId(), "图片不完整"));
+        assertEquals(1, ads.rejectPendingAd(ad.getId(), 0, "图片不完整"));
         return ad;
     }
 

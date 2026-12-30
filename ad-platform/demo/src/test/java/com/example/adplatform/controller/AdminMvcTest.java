@@ -80,14 +80,32 @@ class AdminMvcTest {
     }
 
     @Test
+    void checksVersion() throws Exception {
+        var csrf = formToken();
+        for (String body : new String[]{"{}", "{\"version\":-1}"}) {
+            mvc.perform(post(path.replace("/reject", "/approve")).headers(auth).session(session)
+                            .header(csrf.getHeaderName(), csrf.getToken())
+                            .contentType("application/json").content(body))
+                    .andExpect(status().isBadRequest());
+            assertPending();
+        }
+        mvc.perform(post(path).headers(auth).session(session)
+                        .header(csrf.getHeaderName(), csrf.getToken()).contentType("application/json")
+                        .content("{\"version\":9,\"reason\":\"旧页面\"}"))
+                .andExpect(status().isConflict());
+        assertPending();
+    }
+
+    @Test
     void approvesOnce() throws Exception {
         String url = "/api/admin/ads/" + adId + "/approve";
         var csrf = formToken();
         var req = post(url).headers(auth).session(session)
+                .contentType("application/json").content("{\"version\":0}")
                 .header(csrf.getHeaderName(), csrf.getToken());
         submit(req, 200, "广告已批准")
                 .andExpect(content().string(not(containsString(name))));
-        submit(req, 409, "广告不存在或已被审核");
+        submit(req, 409, "广告已变化或已审核，请刷新待审核列表");
         assertEquals(AdStatus.APPROVED, ads.findById(adId).orElseThrow().getStatus());
     }
 
@@ -141,7 +159,7 @@ class AdminMvcTest {
         var retry = rejectForm("其他原因");
         submit(first, 200, "广告已拒绝")
                 .andExpect(content().string(not(containsString(name))));
-        submit(retry, 409, "广告不存在或已被审核")
+        submit(retry, 409, "广告已变化或已审核，请刷新待审核列表")
                 .andExpect(content().string(not(containsString(name))));
 
         Ad ad = ads.findById(adId).orElseThrow();
@@ -165,7 +183,7 @@ class AdminMvcTest {
         return post(path).session(session).headers(auth)
                 .header(csrf.getHeaderName(), csrf.getToken())
                 .contentType("application/json")
-                .content(new ObjectMapper().writeValueAsString(Map.of("reason", reason)));
+                .content(new ObjectMapper().writeValueAsString(Map.of("reason", reason, "version", 0)));
     }
 
     private ResultActions submit(MockHttpServletRequestBuilder req, int code, String msg) throws Exception {

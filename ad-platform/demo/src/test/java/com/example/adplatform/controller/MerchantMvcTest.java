@@ -86,8 +86,8 @@ class MerchantMvcTest {
         var own = AdFixture.pending(ads, 1L);
         var other = AdFixture.pending(ads, 2L);
         var pending = AdFixture.pending(ads, 1L);
-        ads.rejectPendingAd(own.getId(), "原因一");
-        ads.rejectPendingAd(other.getId(), "原因二");
+        ads.rejectPendingAd(own.getId(), 0, "原因一");
+        ads.rejectPendingAd(other.getId(), 0, "原因二");
         em.clear();
 
         mvc.perform(get(LIST).headers(auth).param("status", "REJECTED"))
@@ -189,7 +189,7 @@ class MerchantMvcTest {
         long other = rejected(2L);
         long pending = AdFixture.pending(ads, 1L).getId();
         long approved = AdFixture.pending(ads, 1L).getId();
-        assertEquals(1, ads.approvePendingAd(approved));
+        assertEquals(1, ads.approvePendingAd(approved, 0));
         em.clear();
         mvc.perform(get(LIST).headers(auth))
                 .andExpect(status().isOk())
@@ -320,7 +320,7 @@ class MerchantMvcTest {
 
     private long rejected(long merchantId) {
         long id = AdFixture.pending(ads, merchantId).getId();
-        assertEquals(1, ads.rejectPendingAd(id, "图片不完整"));
+        assertEquals(1, ads.rejectPendingAd(id, 0, "图片不完整"));
         em.clear();
         return id;
     }
